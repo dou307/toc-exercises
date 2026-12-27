@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-27",
+  "course": "Theory of Computation (Ch1–Ch5)",
+  "modules": {
+    "objective": {
+      "file": "data/objective-bank.json",
+      "description": "历年期末与本学期随堂小测客观真题库（已过滤图灵班超纲小题，保留郑乾 Q2 #20）"
+    },
+    "classify": {
+      "file": "data/classify-bank.json",
+      "description": "高频语言五档分类速判 + 12×4 运算封闭性矩阵"
+    },
+    "cards": {
+      "file": "data/proof-cards.json",
+      "description": "8 个原书必考定理 + 2 个三带模拟机制 + 8 个 Ch5 高频归约遮答案自测卡"
+    }
+  },
+  "supplements": [],
+  "supplementHint": "12-29 郑乾 L16 20 题闭卷模考整理完成后，将独立增量题库放入 data/supplements/ 并在 scripts/build_bank.py 合并，不破坏既有题目 ID。"
+}

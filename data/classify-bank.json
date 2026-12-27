@@ -1,0 +1,403 @@
+{
+  "languages": [
+    {
+      "id": "cls-01",
+      "language": "$\\{w \\in \\{0,1\\}^* : \\#_{01}(w) = \\#_{10}(w)\\}$",
+      "category": "Regular",
+      "reason": "`01` 与 `10` 必然交替出现，个数相等当且仅当为空串、单字符或首尾字符相同（如 $0(0\\cup 1)^*0 \\cup 1(0\\cup 1)^*1 \\cup 0 \\cup 1 \\cup \\epsilon$）。",
+      "trap": "误以为“两个子串计数相等”需要无界栈计数（25–26 期末真题第 1 题）。",
+      "source": "25–26 期末真题"
+    },
+    {
+      "id": "cls-02",
+      "language": "$\\{a^i b^j c^k : i + j + k \\equiv 0 \\pmod{2026}\\}$",
+      "category": "Regular",
+      "reason": "仅需记录当前字符段及长度模 $2026$ 的有限个余数状态。",
+      "trap": "看到三变量线性关系就反射性判为非正则。",
+      "source": "25–26 期末判断"
+    },
+    {
+      "id": "cls-03",
+      "language": "$\\{a^m b^n : m + n = 2024\\}$",
+      "category": "Regular",
+      "reason": "总长固定为 $2024$，一共只有 $2025$ 个串，任何有限语言都是正则语言。",
+      "trap": "受相邻题 $m-n=2024$（非正则）惯性干扰（24–25 金小刚期中）。",
+      "source": "24–25 金小刚期中"
+    },
+    {
+      "id": "cls-04",
+      "language": "$\\{a^n b^n : n \\ge 0\\} \\cup (a \\cup b)^* b$",
+      "category": "Regular",
+      "reason": "$n \\ge 1$ 时 $a^n b^n$ 全以 $b$ 结尾已被 $(a\\cup b)^*b$ 吸收，整个语言化简为 $\\{\\epsilon\\} \\cup (a\\cup b)^*b$。",
+      "trap": "误以为“非正则 $\\cup$ 正则”必非正则（26–27 郑乾 Quiz 1 #15）。",
+      "source": "26–27 郑乾 Q1 #15"
+    },
+    {
+      "id": "cls-05",
+      "language": "$\\{uv : u, v \\in \\{a,b\\}^*,\\; |u| = 3|v|\\}$",
+      "category": "Regular",
+      "reason": "令 $|v|=k$ 则总长 $|uv|=4k$，且任意长度 $4k$ 的串都可切分，等价于 $((a\\cup b)^4)^*$。",
+      "trap": "混淆 $u,v\\in\\{a,b\\}^*$ 与 $u,v\\in a^+b^+$（后者非正则，24–25 期末第 1 题）。",
+      "source": "24–25 期末真题"
+    },
+    {
+      "id": "cls-06",
+      "language": "$\\{w v w^R : w \\in \\{a,b\\}^+,\\; v \\in \\{a,b\\}^*\\}$",
+      "category": "Regular",
+      "reason": "只需取 $|w|=1$，等价于首尾字符相同且长度 $\\ge 2$，即 $a(a\\cup b)^*a \\cup b(a\\cup b)^*b$。",
+      "trap": "误把存在性分解当成必须整体匹配回文（19–20 / 23–24 / 24 期中反复考）。",
+      "source": "23–24 期末真题"
+    },
+    {
+      "id": "cls-07",
+      "language": "$\\{wtw : w, t \\in \\{a,b\\}^*\\}$",
+      "category": "Regular",
+      "reason": "允许 $w=\\epsilon$，因此对任意串 $s$ 取 $w=\\epsilon, t=s$ 即可，语言直接等于 $(a\\cup b)^*$。",
+      "trap": "漏看星号 `*` 允许空串（对比 $w,t\\in\\{a,b\\}^+$ 非正则，17–18 期末第 2 题）。",
+      "source": "17–18 期末真题"
+    },
+    {
+      "id": "cls-08",
+      "language": "$\\{wx \\in \\{0,1\\}^* : x \\in \\{0,1\\}^+,\\; (x)_2 \\equiv 2 \\pmod 3\\}$",
+      "category": "Regular",
+      "reason": "二进制模 $3$ 余 $2$ 的集合 $R$ 可由 3 态 DFA 识别，该语言为 $\\Sigma^* R$，正则对连接封闭。",
+      "trap": "被自由切分前缀 $w$ 吓到，其实 NFA 非确定性猜切点即可（25–26 图灵回忆）。",
+      "source": "25–26 图灵回忆"
+    },
+    {
+      "id": "cls-09",
+      "language": "$\\{1^k y : k \\ge 1,\\; y \\in \\{0,1\\}^*\\text{ 含至少 }k\\text{ 个 }1\\}$",
+      "category": "Regular",
+      "reason": "存在 $k\\ge 1$ 成立当且仅当取 $k=1$ 成立，即以 `1` 开头且总计至少含两个 `1`：$1(0\\cup 1)^*1(0\\cup 1)^*$。",
+      "trap": "和“至多 $k$ 个 `1`”（非正则）弄反（23–24 期末大题 3）。",
+      "source": "23–24 期末真题"
+    },
+    {
+      "id": "cls-10",
+      "language": "$\\{\\langle M\\rangle : M\\text{ 是 TM 且 }L(M)\\text{ 不可数}\\}$",
+      "category": "Regular",
+      "reason": "任何字符串集合 $L(M)\\subseteq\\Sigma^*$ 至多可数，故该语言恒为 $\\emptyset$，空集是正则语言（同时当然也 Recursive）。",
+      "trap": "看到图灵机编码和“不可数”就直觉判 non-RE（17–18 期末大题 6(a)）。",
+      "source": "17–18 期末真题"
+    },
+    {
+      "id": "cls-11",
+      "language": "$\\{a^n b^{2n} : n \\ge 0\\}$",
+      "category": "CFL (非正则)",
+      "reason": "CFG $S \\to aSbb \\mid \\epsilon$ 生成；对 $a^p b^{2p}$ 用正则泵引理只泵 $a$ 破坏 $1:2$ 比例。",
+      "trap": "基础标尺题（26–27 顾实 Q1 #7）。",
+      "source": "26–27 顾实 Q1 #7"
+    },
+    {
+      "id": "cls-12",
+      "language": "$\\{w \\in \\{a,b\\}^* : w \\ne w^R\\}$",
+      "category": "CFL (非正则)",
+      "reason": "CFG $S \\to aSa \\mid bSb \\mid aTb \\mid bTa,\\; T \\to aT \\mid bT \\mid \\epsilon$；与 $a^*ba^*$ 求交得 $\\{a^m b a^n: m\\ne n\\}$ 非正则。",
+      "trap": "误以为“非回文取补”导致非 CFL，或误判为正则（23–24 期末多选 2(a)）。",
+      "source": "23–24 期末真题"
+    },
+    {
+      "id": "cls-13",
+      "language": "$\\{x\\#y : x, y \\in \\{0,1\\}^*,\\; x \\ne y\\}$",
+      "category": "CFL (非正则)",
+      "reason": "NPDA 非确定性猜长度不等或猜第 $i$ 位字符不同（前 $i-1$ 位压栈计数、弹栈对位比较）；而 $x=y$ 非 CFL。",
+      "trap": "混淆 $x=y$（非 CFL）与 $x\\ne y$（CFL，26–27 郑乾 Q2 #9）。",
+      "source": "26–27 郑乾 Q2 #9"
+    },
+    {
+      "id": "cls-14",
+      "language": "$\\{a^i b^j c^k : k \\ne i + j\\}$",
+      "category": "CFL (非正则)",
+      "reason": "拆成 $k > i+j$ 与 $k < i+j$ 两支之并，分别用栈把 $a,b$ 统一压栈再与 $c$ 消去即可。",
+      "trap": "误以为三个指数带不等号就不是 CFL（19–20 期末判断 1(d)）。",
+      "source": "19–20 期末真题"
+    },
+    {
+      "id": "cls-15",
+      "language": "$\\{a^i b^j c^k : i = j \\text{ or } j = k\\}$",
+      "category": "CFL (非正则)",
+      "reason": "是 $\\{a^i b^i c^k\\}$ 与 $\\{a^i b^j c^j\\}$ 两个 CFL 的并集，CFL 对并封闭。",
+      "trap": "与 $j=\\max(i,k)$（非 CFL）混淆（26–27 郑乾 Q2 #11）。",
+      "source": "26–27 郑乾 Q2 #11"
+    },
+    {
+      "id": "cls-16",
+      "language": "$\\{x c y : x, y \\in \\{a,b\\}^*,\\; |x| \\le |y| \\le 3|x|\\}$",
+      "category": "CFL (非正则)",
+      "reason": "CFG 每次左边加 1 字符、右边加 1/2/3 个字符：$S \\to c \\mid uSv \\mid uSvw \\mid uSvwt$。",
+      "trap": "误以为需要比较具体字符内容而判非 CFL（17–18 期末判断 1(c)）。",
+      "source": "17–18 期末真题"
+    },
+    {
+      "id": "cls-17",
+      "language": "$\\{w 101 x \\in \\{0,1\\}^* : w^R \\text{ 是 } x \\text{ 的子序列}\\}$",
+      "category": "CFL (非正则)",
+      "reason": "PDA 压入 $w$、顺序匹配 `101`，随后在 $x$ 中任意跳过字符并按栈顶弹出匹配 $w^R$。",
+      "trap": "把子序列（subsequence）错当成子串或双栈匹配（25–26 图灵回忆第 3 题）。",
+      "source": "25–26 图灵回忆"
+    },
+    {
+      "id": "cls-18",
+      "language": "$\\{w \\in \\{a,b\\}^* : |w|\\text{ 为奇数且中间字符为 }a\\}$",
+      "category": "CFL (非正则)",
+      "reason": "CFG $S \\to aSa \\mid aSb \\mid bSa \\mid bSb \\mid a$；与 $b^*ab^*$ 求交得 $\\{b^n a b^n\\}$ 证非正则。",
+      "trap": "觉得只需要检查中间一个字母而误判为正则（26–27 郑乾 Q1 #18）。",
+      "source": "26–27 郑乾 Q1 #18"
+    },
+    {
+      "id": "cls-19",
+      "language": "$\\{a^i b^j c^k : j = \\max(i, k)\\}$",
+      "category": "Recursive (非CFL)",
+      "reason": "图灵机可轻松判定；取 $a^p b^p c^p$ 用强版 CFL 泵引理（$|vxy|\\le p$），窗无法同时覆盖 $a$ 与 $c$ 导出矛盾。",
+      "trap": "以为只需比较 $b$ 与较大端就是 CFL（26–27 郑乾 Q2 #11）。",
+      "source": "26–27 郑乾 Q2 #11"
+    },
+    {
+      "id": "cls-20",
+      "language": "$\\{w w : w \\in \\{0,1\\}^*\\}$",
+      "category": "Recursive (非CFL)",
+      "reason": "图灵机易判定；取 $0^n 1^n 0^n 1^n$ 用强版 CFL 泵引理（必须带 $|vxy|\\le n$）反证非 CFL。",
+      "trap": "与回文 $ww^R$ 混淆；且弱版泵引理证不出来（顾实 L11 重点）。",
+      "source": "顾实 L11 重点"
+    },
+    {
+      "id": "cls-21",
+      "language": "$\\{a b^n c^n d^n : n \\ge 0\\} \\cup \\{a^i w : w \\in \\{b,c,d\\}^*,\\; i \\ne 1\\}$",
+      "category": "Recursive (非CFL)",
+      "reason": "明显可判定；与正则 $a b^* c^* d^*$ 求交得 $\\{a b^n c^n d^n\\}$ 非 CFL。该语言却同时满足正则泵引理与 CFL 泵引理！",
+      "trap": "经典“满足双泵引理但非 CFL”黄金反例（24–25 郑乾 Q2）。",
+      "source": "24–25 郑乾 Q2"
+    },
+    {
+      "id": "cls-22",
+      "language": "$\\{w \\in \\{0,1\\}^* : \\#_0(w) \\text{ 与 } \\#_1(w) \\text{ 互质}\\}$",
+      "category": "Recursive (非CFL)",
+      "reason": "TM 可计数并算 $\\gcd$ 判定；与 $1^*0^*$ 求交得 $\\{1^p 0^q : \\gcd(p,q)=1\\}$，既非正则也非 CFL。",
+      "trap": "误以为两个计数关系可用 PDA 解决（25–26 期末第 1 题）。",
+      "source": "25–26 期末真题"
+    },
+    {
+      "id": "cls-23",
+      "language": "$D_{\\mathrm{DFA}} = \\{\\text{``}M\\text{''} : M\\text{ 是 DFA 且 }\\text{``}M\\text{''} \\notin L(M)\\}$",
+      "category": "Recursive (非CFL)",
+      "reason": "TM 校验编码并模拟 DFA 必停机，故 Recursive；对角线法证非正则（且作为 DFA 编码对角语言并非一般 CFL）。",
+      "trap": "一看到“不接受自身编码”就误当成 $\\overline{H_1}$ 判 non-RE（19–20 / 21–22 反复考）。",
+      "source": "19–20 期末真题"
+    },
+    {
+      "id": "cls-24",
+      "language": "$\\{\\langle M\\rangle : M\\text{ 是 DFA 且恰接受 }2025\\text{ 个串}\\}$",
+      "category": "Recursive (非CFL)",
+      "reason": "构造可达且可至终态的有效状态子图：有环则语言无限（拒）；无环则按 DAG 逆拓扑序精确计数是否等于 $2025$。",
+      "trap": "民间答案曾错写“DFA 接受一切串”而误判为空集（24–25 期末第 5(a) 题）。",
+      "source": "24–25 期末真题"
+    },
+    {
+      "id": "cls-25",
+      "language": "$\\{\\text{``}M\\text{''} : M\\text{ 对某个输入在 }2023\\text{ 步内停机}\\}$",
+      "category": "Recursive (非CFL)",
+      "reason": "$2023$ 步内最多触及起点右侧 $2023$ 格，只需穷举所有长度 $\\le 2023$ 的输入各模拟 $2023$ 步即可判定。",
+      "trap": "看到“存在某个输入”就以为输入无穷多只能半判定（22–23 期末第 7 题）。",
+      "source": "22–23 期末真题"
+    },
+    {
+      "id": "cls-26",
+      "language": "$\\{\\langle M\\rangle : M\\text{ 在空输入上访问超过 }100\\text{ 个纸带格}\\}$",
+      "category": "Recursive (非CFL)",
+      "reason": "前 $100$ 格的格局总数有限上界 $|Q|\\cdot 100 \\cdot |\\Gamma|^{100}$，模拟中若越出第 $101$ 格则接受，若停机或格局重复则拒绝。",
+      "trap": "误以为不保证停机就不可判定（26–27 郑乾 Q2 #15）。",
+      "source": "26–27 郑乾 Q2 #15"
+    },
+    {
+      "id": "cls-27",
+      "language": "$H = \\{\\text{``}M\\text{''``}w\\text{''} : M\\text{ 在输入 }w\\text{ 上停机}\\}$",
+      "category": "RE (非Recursive)",
+      "reason": "UTM 直接模拟 $M(w)$ 可半判定；对角线法证不可判定。",
+      "trap": "最核心的 RE 非 R 基准语言。",
+      "source": "教材 Sec 5.3"
+    },
+    {
+      "id": "cls-28",
+      "language": "$H_1 = \\{\\text{``}M\\text{''} : M\\text{ 在自身编码 ``}M\\text{'' 上停机}\\}$",
+      "category": "RE (非Recursive)",
+      "reason": "复制 `\"M\"` 喂给 UTM 可半判定；由 $H \\le H_1$ 得不可判定。",
+      "trap": "注意区分 $H_1 \\in \\mathrm{RE}\\setminus\\mathrm{R}$ 与 $\\overline{H_1} \\notin \\mathrm{RE}$。",
+      "source": "23–24 期末第 5 题"
+    },
+    {
+      "id": "cls-29",
+      "language": "$\\{\\text{``}M\\text{''} : M\\text{ 至少接受两个不同长度的串}\\}$",
+      "category": "RE (非Recursive)",
+      "reason": "Dovetailing 交错模拟所有串，见到两个不同长度被接受即停机（RE）；$H$ 归约到它证不可判定。",
+      "trap": "“至少 $k$ 个”存在有限见证属于 RE，而“恰好 $k$ 个”属于 non-RE（17–18 期末 6(b)）。",
+      "source": "17–18 期末真题"
+    },
+    {
+      "id": "cls-30",
+      "language": "$\\{\\langle M_1, M_2\\rangle : \\exists x \\in L(M_1) \\cap L(M_2)\\}$",
+      "category": "RE (非Recursive)",
+      "reason": "交错枚举所有串并同步跑 $M_1, M_2$，遇共同接受串即停（RE）；由 $H$ 归约得不可判定。",
+      "trap": "忘记写交错模拟直接串行枚举会被单个死循环卡死（21–22 / 24–25 反复考）。",
+      "source": "24–25 期末真题"
+    },
+    {
+      "id": "cls-31",
+      "language": "$\\{\\langle M, A\\rangle : M\\text{ 是 TM，}A\\text{ 是 DFA，}L(M)\\cap L(A)\\ne\\emptyset\\}$",
+      "category": "RE (非Recursive)",
+      "reason": "Dovetailing 枚举 $x\\in L(A)$ 并模拟 $M(x)$ 可半判定；令 $A$ 接受 $\\Sigma^*$ 从 $H$ 归约证不可判定。",
+      "trap": "看到带一个 DFA 就误以为整个问题可判定（25–26 期末第 6 题）。",
+      "source": "25–26 期末真题"
+    },
+    {
+      "id": "cls-32",
+      "language": "$\\{\\text{``}M\\text{''} : M\\text{ 在至少 }2020\\text{ 个串上停机}\\}$",
+      "category": "RE (非Recursive)",
+      "reason": "Dovetailing 模拟各输入，累积满 $2020$ 个不同停机串即停（RE）；由 $H$ 归约证不可判定。",
+      "trap": "注意对比“恰有 2018 个”或“至多 2023 个”（均 non-RE，19–20 期末 1(g)）。",
+      "source": "19–20 期末真题"
+    },
+    {
+      "id": "cls-33",
+      "language": "$\\overline{H_1} = \\{\\text{``}M\\text{''} : M\\text{ 不停机于 ``}M\\text{''}\\}$",
+      "category": "non-RE",
+      "reason": "若 $\\overline{H_1}\\in\\mathrm{RE}$，连同 $H_1\\in\\mathrm{RE}$ 将推出 $H_1$ 可判定，矛盾（且可直接对角化导出悖论）。",
+      "trap": "最核心的 non-RE 基准语言。",
+      "source": "教材 Sec 5.3"
+    },
+    {
+      "id": "cls-34",
+      "language": "$\\{\\text{``}M\\text{''} : L(M)\\text{ is finite}\\}$",
+      "category": "non-RE",
+      "reason": "构造 $N(z)$ 先模拟 $M(w)$ 停机则接受：$M(w)$ 不停机 $\\Rightarrow L(N)=\\emptyset$（有限），停机 $\\Rightarrow \\Sigma^*$（无限），即 $\\overline{H}\\le B$。",
+      "trap": "注意分类题集 p.46 表下漏印 $\\overline{\\mathrm{HALT}}$ 上划线（23–24 期末 7(b)）。",
+      "source": "23–24 期末真题"
+    },
+    {
+      "id": "cls-35",
+      "language": "$\\{\\text{``}M\\text{''} : L(M)\\text{ is regular}\\}$",
+      "category": "non-RE",
+      "reason": "既非 RE 也非 co-RE：构造门控机 $M_1(x)$ 先跑 $M(w)$ 停机再判 $x\\in\\{a^nb^n\\}$，得 $\\overline{H}\\le L$ 证非 RE。",
+      "trap": "考试禁用一句 Rice 结论，必须手写门控归约（25–26 期末第 6 题）。",
+      "source": "25–26 期末真题"
+    },
+    {
+      "id": "cls-36",
+      "language": "$\\{\\text{``}M\\text{''} : M\\text{ 恰好接受 }2018\\text{ 个串}\\}$",
+      "category": "non-RE",
+      "reason": "固定 $2018$ 个串直接接受，其余串模拟 $M(w)$ 停机则接受；$M(w)$ 不停机才恰接受 $2018$ 个串，故 $\\overline{H}\\le L$。",
+      "trap": "误把“恰好 $k$ 个”当成“至少 $k$ 个”判为 RE（17–18 期末 1(j)）。",
+      "source": "17–18 期末真题"
+    },
+    {
+      "id": "cls-37",
+      "language": "$\\{\\text{``}M\\text{''} : L(M)\\text{ 至多包含 }2023\\text{ 个回文串}\\}$",
+      "category": "non-RE",
+      "reason": "构造 $N(x)$ 仅当 $x$ 是回文时模拟 $M(w)$ 停机则接受：$M(w)$ 不停机 $\\Rightarrow 0\\le 2023$ 个回文；停机 $\\Rightarrow$ 无穷多回文，故 $\\overline{H}\\le L$。",
+      "trap": "上界约束“至多 $k$ 个”无法中途确认，必 non-RE（22–23 期末 7(2)）。",
+      "source": "22–23 期末真题"
+    },
+    {
+      "id": "cls-38",
+      "language": "$\\{\\text{``}M\\text{''} : L(M) = \\emptyset\\}$",
+      "category": "non-RE",
+      "reason": "经典空集问题 $E_{\\mathrm{TM}}$：构造 $N(x)$ 模拟 $M(w)$ 停机则接受，得 $\\overline{H}\\le E_{\\mathrm{TM}}$（co-RE 但非 RE）。",
+      "trap": "和 $E_{\\mathrm{DFA}}$（Recursive）混淆。",
+      "source": "COMP481 / 教材"
+    },
+    {
+      "id": "cls-39",
+      "language": "$\\{\\text{``}M_1\\text{''``}M_2\\text{''} : L(M_1) = L(M_2)\\}$",
+      "category": "non-RE",
+      "reason": "既非 RE 也非 co-RE：令 $M_2$ 恒拒则等价于 $E_{\\mathrm{TM}}$，由 $\\overline{H}\\le EQ_{\\mathrm{TM}}$ 证非 RE。",
+      "trap": "不能通过枚举两机输出比对来半判定相等。",
+      "source": "教材 Thm 5.4.2(e)"
+    },
+    {
+      "id": "cls-40",
+      "language": "$\\{\\text{``}M\\text{''} : L(M) = \\Sigma^*\\}$",
+      "category": "non-RE",
+      "reason": "全称性质 $ALL_{\\mathrm{TM}}$：无法靠有限步确认对无穷多个串全部接受，既非 RE 也非 co-RE（$\\overline{H}\\le ALL_{\\mathrm{TM}}$）。",
+      "trap": "把“对一切输入停机”与“存在某输入停机”混为一谈。",
+      "source": "教材 Thm 5.4.2(d)"
+    }
+  ],
+  "closureMatrix": {
+    "并 ($L_1 \\cup L_2$)": {
+      "Regular": { "closed": true, "proof": "NFA 新初态 $\\epsilon$-连两机（或积 DFA 取终态并）。" },
+      "CFL": { "closed": true, "proof": "新起始符 $S \\to S_1 \\mid S_2$。" },
+      "Recursive": { "closed": true, "proof": "依次运行两台判定机，任一接受则接受。" },
+      "RE": { "closed": true, "proof": "交错并行模拟两台半判定机（严禁串行！），任一停机即停。" }
+    },
+    "连接 ($L_1 L_2$)": {
+      "Regular": { "closed": true, "proof": "NFA 将 $M_1$ 终态 $\\epsilon$-连向 $M_2$ 初态。" },
+      "CFL": { "closed": true, "proof": "新起始符 $S \\to S_1 S_2$。" },
+      "Recursive": { "closed": true, "proof": "枚举输入 $w$ 的全部 $|w|+1$ 种切分 $uv$，逐一判定。" },
+      "RE": { "closed": true, "proof": "对全部 $|w|+1$ 种切分交错模拟 $M_1(u)$ 与 $M_2(v)$。" }
+    },
+    "克莱尼星号 ($L^*$)": {
+      "Regular": { "closed": true, "proof": "新建初态兼终态 $\\epsilon$-连原初态，原终态 $\\epsilon$-回原初态（勿直接把原初态标终态）。" },
+      "CFL": { "closed": true, "proof": "新起始符 $S \\to S_1 S \\mid \\epsilon$。" },
+      "Recursive": { "closed": true, "proof": "空串直接接受；非空串仅有限种（$2^{|w|-1}$）非空切分，逐一检验。" },
+      "RE": { "closed": true, "proof": "对有限种非空切分交错运行半判定机。" }
+    },
+    "反转 ($L^R$)": {
+      "Regular": { "closed": true, "proof": "翻转 NFA 全部有向边并互换初态与终态。" },
+      "CFL": { "closed": true, "proof": "将 CFG 每条产生式右部完全反转。" },
+      "Recursive": { "closed": true, "proof": "先将输入串反转，再运行原判定机。" },
+      "RE": { "closed": true, "proof": "先将输入串反转，再运行原半判定机。" }
+    },
+    "交 ($L_1 \\cap L_2$)": {
+      "Regular": { "closed": true, "proof": "乘积 DFA 取终态笛卡尔积 $F_1 \\times F_2$。" },
+      "CFL": { "closed": false, "proof": "反例：$\\{a^n b^n c^m\\} \\cap \\{a^m b^n c^n\\} = \\{a^n b^n c^n\\} \\notin \\mathrm{CFL}$。" },
+      "Recursive": { "closed": true, "proof": "先后运行两台判定机，均接受才接受。" },
+      "RE": { "closed": true, "proof": "先后运行两台半判定机，两机均停机才停机。" }
+    },
+    "补 ($\\overline{L}$)": {
+      "Regular": { "closed": true, "proof": "先确化为完整 DFA，再将终态集 $F$ 换为 $K-F$（NFA 不可直接翻）。" },
+      "CFL": { "closed": false, "proof": "若对补封闭则由德摩根律推出对交封闭，矛盾。" },
+      "Recursive": { "closed": true, "proof": "互换判定机的接受态与拒绝态。" },
+      "RE": { "closed": false, "proof": "反例：$H_1 \\in \\mathrm{RE}$，但 $\\overline{H_1} \\notin \\mathrm{RE}$。" }
+    },
+    "差 ($L_1 - L_2$)": {
+      "Regular": { "closed": true, "proof": "$L_1 - L_2 = L_1 \\cap \\overline{L_2}$，由交与补封闭得证。" },
+      "CFL": { "closed": false, "proof": "取 $L_1 = \\Sigma^*$（CFL）即得补集 $\\overline{L_2}$，不封闭。" },
+      "Recursive": { "closed": true, "proof": "$L_1 \\cap \\overline{L_2}$，由交与补封闭得证。" },
+      "RE": { "closed": false, "proof": "取 $L_1 = \\Sigma^*$（RE）即得补集 $\\overline{L_2}$，如 $\\Sigma^* - H_1 = \\overline{H_1} \\notin \\mathrm{RE}$。" }
+    },
+    "对称差 ($L_1 \\oplus L_2$)": {
+      "Regular": { "closed": true, "proof": "$(L_1 - L_2) \\cup (L_2 - L_1)$，由差与并封闭得证。" },
+      "CFL": { "closed": false, "proof": "取 $L_1 = \\Sigma^*$ 得 $\\Sigma^* \\oplus L_2 = \\overline{L_2}$，不封闭。" },
+      "Recursive": { "closed": true, "proof": "两台判定机输出恰好一真一假时接受。" },
+      "RE": { "closed": false, "proof": "取 $L_1 = \\Sigma^*, L_2 = H$ 得 $\\Sigma^* \\oplus H = \\overline{H} \\notin \\mathrm{RE}$（23–24 期末 1(e)）。" }
+    },
+    "与正则求交 ($L \\cap R$)": {
+      "Regular": { "closed": true, "proof": "正则对交封闭。" },
+      "CFL": { "closed": true, "proof": "PDA 与完整 DFA 构造乘积 PDA，同步推进状态（考场常用归约利器）。" },
+      "Recursive": { "closed": true, "proof": "正则必递归，递归对交封闭。" },
+      "RE": { "closed": true, "proof": "正则必 RE，RE 对交封闭。" }
+    },
+    "减去正则 ($L - R$)": {
+      "Regular": { "closed": true, "proof": "正则对差封闭。" },
+      "CFL": { "closed": true, "proof": "$L - R = L \\cap \\overline{R}$，因 $\\overline{R}$ 仍正则，用 PDA×DFA 乘积构造（25–26 图灵卷第 4 题）。" },
+      "Recursive": { "closed": true, "proof": "递归对差封闭。" },
+      "RE": { "closed": true, "proof": "$\\overline{R}$ 正则故必 RE，RE 对交封闭得 $L \\cap \\overline{R} \\in \\mathrm{RE}$。" }
+    },
+    "正则减去它 ($R - L$)": {
+      "Regular": { "closed": true, "proof": "正则对差封闭。" },
+      "CFL": { "closed": false, "proof": "取 $R = \\Sigma^*$ 得 $\\overline{L}$，或取 $R=a^*b^*c^*, L=\\{a^ib^jc^k: i\\ne j\\lor j\\ne k\\}$ 得 $\\{a^nb^nc^n\\}$。" },
+      "Recursive": { "closed": true, "proof": "正则必递归，递归对差封闭。" },
+      "RE": { "closed": false, "proof": "取 $R = \\Sigma^*, L = H_1$ 得 $\\overline{H_1} \\notin \\mathrm{RE}$。" }
+    },
+    "任意无限并 ($\\bigcup_{i=1}^{\\infty} L_i$)": {
+      "Regular": { "closed": false, "proof": "反例：$\\bigcup_{n=0}^{\\infty} \\{a^n b^n\\} = \\{a^n b^n : n \\ge 0\\}$ 非正则（甚至可并出任意不可判定语言）。" },
+      "CFL": { "closed": false, "proof": "任意语言都是其单串正则/CFL 子语言的无限并，如 $\\bigcup_n \\{a^n b^n c^n\\}$。" },
+      "Recursive": { "closed": false, "proof": "任意不可判定语言都是其单串（递归）的无限并。" },
+      "RE": { "closed": false, "proof": "任意 non-RE 语言（如 $\\overline{H_1}$）都是其每个单串（正则故 RE）的无限并！" }
+    }
+  },
+  "notes": [
+    "基础 5 运算（并、交、补、连接、星号）必背计数：Regular 闭 5、CFL 闭 3、Recursive 闭 5、RE 闭 4。",
+    "凡遇 $R - L$、$L_1 - L_2$ 或 $L_1 \\oplus L_2$，第一时间代入 $\\Sigma^*$ 化为求补 $\\overline{L}$ 秒杀。",
+    "任意语言都等于其所有单串子集的无限并，因此四个语言类对“任意无限并”全部不封闭。"
+  ]
+}

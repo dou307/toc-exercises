@@ -1,0 +1,363 @@
+{
+  "cards": [
+    {
+      "id": "card-thm-01",
+      "kind": "theorem",
+      "priority": "★★★ 必背原书定理",
+      "title": "Thm 3.4.1 & Lemma 3.4.1: CFG ⇒ PDA Equivalence",
+      "prompt": "Given a context-free grammar $G = (V, \\Sigma, R, S)$, construct a 2-state pushdown automaton $M$ such that $L(M) = L(G)$ (accepting by empty stack and final state), and prove the equivalence $L(M) = L(G)$ rigorously.",
+      "englishSkeleton": "Construct $M = (\\{p, q\\}, \\Sigma, V, \\Delta, p, \\{q\\})$ with transitions:\n1. Rule I (init): $((p, e, e), (q, S))$.\n2. Rule II (expand): for each $A \\to x \\in R$, add $((q, e, A), (q, x))$.\n3. Rule III (match): for each $a \\in \\Sigma$, add $((q, a, a), (q, e))$.\n\nCore Lemma (Lemma 3.4.1): For every $w \\in \\Sigma^*$ and $\\alpha \\in (V - \\Sigma)V^* \\cup \\{e\\}$,\n$$S \\xRightarrow{L}^* w\\alpha \\iff (q, w, S) \\vdash_M^* (q, e, \\alpha).$$\n- (⇒) Induction on the number of leftmost derivation steps $k$. Base $k=0$: $w=e, \\alpha=S$, trivial. Step: split last leftmost step $S \\xRightarrow{L}^{k-1} w_1 A \\gamma \\xRightarrow{L} w_1 u \\gamma = w\\alpha$ where $u = w_2 \\beta$ ($w_2 \\in \\Sigma^*, \\beta \\in (V-\\Sigma)V^*\\cup\\{e\\}$). By IH, $(q, w_1, S) \\vdash^* (q, e, A\\gamma)$; apply Rule II $((q,e,A),(q,u))$ then $|w_2|$ steps of Rule III to match $w_2$, yielding $(q, w_1 w_2, S) \\vdash^* (q, e, \\beta\\gamma) = (q, e, \\alpha)$.\n- (⇐) Induction on PDA steps $n$ (using only $q$-moves). Base $n=0$: trivial. Step: isolate the last Rule II step (or last move); before matching trailing terminals, the stack top must be a nonterminal $A$ expanded via $A \\to x$, which matches a leftmost step because all prefix terminals were already matched.",
+      "keyPoints": [
+        "两态 PDA 精确三类转移：Rule I 压入起始符 $S$、Rule II 展开产生式（消耗 $e$，栈顶 $A$ 换右部 $x$）、Rule III 终结符匹配弹栈。",
+        "核心 Claim 必须限定 $\\alpha \\in (V-\\Sigma)V^* \\cup \\{e\\}$（栈顶必为非终结符或空），才能严格对应最左推导 $\\xRightarrow{L}^*$。",
+        "取 $\\alpha = e$ 并补上开头第一步 $(p, w, e) \\vdash_M (q, w, S)$ 即得 $w \\in L(G) \\iff w \\in L(M)$。"
+      ],
+      "pitfalls": "切忌忘记限制最左推导 $\\xRightarrow{L}^*$ 或忘记 $\\alpha$ 开头为非终结符的条件，否则反向归纳无法衔接。",
+      "source": "Lewis & Papadimitriou 2ed, Sec 3.4 (P136) · 杨莹春 L08 重点点名",
+      "pdfPage": null,
+      "tags": ["Ch3", "原书必考证明", "CFG→PDA"]
+    },
+    {
+      "id": "card-thm-02",
+      "kind": "theorem",
+      "priority": "★★★ 必背定理与用法",
+      "title": "Strong CFL Pumping Theorem & Proof that {ww} is not CFL",
+      "prompt": "State the strong Pumping Theorem for context-free languages (with the window bound $|vxy| \\le n$) and use it to prove that $L = \\{ww : w \\in \\{0, 1\\}^*\\}$ is not context-free.",
+      "englishSkeleton": "Strong CFL Pumping Theorem: If $L$ is a CFL, there exists $n \\ge 1$ such that every $w \\in L$ with $|w| \\ge n$ can be written as $w = uvxyz$ satisfying:\n(1) $|vy| \\ge 1$,\n(2) $|vxy| \\le n$,\n(3) $\\forall i \\ge 0,\\; uv^i x y^i z \\in L$.\n\nProof for $L = \\{ww : w \\in \\{0,1\\}^*\\}$:\nSuppose $L$ is CFL with pumping length $n$. Choose $s = 0^n 1^n 0^n 1^n \\in L$ ($|s| = 4n \\ge n$).\nBecause $|vxy| \\le n$, the substring $vxy$ can intersect at most two adjacent blocks of $0^n \\mid 1^n \\mid 0^n \\mid 1^n$:\n- Case 1 ($vxy$ lies inside first $0^n 1^n$): pumping down ($i=0$) shortens the first half by $d = |vy| \\ge 1$; the new midpoint shifts left into the first $1^n$, so the second half starts with $1$ while the first half starts with $0$ (or counts of $0/1$ break symmetry), contradiction.\n- Case 2 ($vxy$ straddles the center $1^n 0^n$): pumping down ($i=0$) removes $1$s from the first $1^n$ and/or $0$s from the second $0^n$, so the string stays in $0^n 1^a 0^b 1^n$ with $a < n$ or $b < n$, which cannot be $ww$ since the first half has $n$ leading $0$s and second half has $n$ trailing $1$s.\n- Case 3 ($vxy$ lies inside last $0^n 1^n$): symmetric to Case 1.\nIn all cases $uv^0 x y^0 z \\notin L$, contradiction.",
+      "keyPoints": [
+        "必须明确写出强版条件 $|vxy| \\le n$（顾实 L11 强调：教材弱版缺此条件，无法证 $\\{ww\\}$ 非 CFL！）。",
+        "选串必须用四段等长的 $0^n 1^n 0^n 1^n$（不要选过短的 $0^n 1 0^n 1$）：因每段长为 $n$ 且窗长 $|vxy| \\le n$，窗至多跨相邻两段，三类分情况最利落。",
+        "量词顺序不可写反：$\\exists n\\;\\forall w(|w|\\ge n)\\;\\exists(uvxyz)\\;\\forall i\\ge 0$。"
+      ],
+      "pitfalls": "若只写弱版 $|vy|\\ge 1$ 而漏写 $|vxy|\\le n$，对手可把 $v$ 放前一半、$y$ 放后一半对称位置同步泵，证明直接被击穿。",
+      "source": "顾实 L11 强版泵引理补页",
+      "pdfPage": null,
+      "tags": ["Ch3", "强版泵引理", "非CFL证明"]
+    },
+    {
+      "id": "card-thm-03",
+      "kind": "theorem",
+      "priority": "★★★ 必背原书定理",
+      "title": "Thm 5.7.2: L is R.E. ⇔ L is Turing-Enumerable",
+      "prompt": "Prove that a language $L \\subseteq \\Sigma^*$ is recursively enumerable if and only if $L$ is Turing-enumerable (enumerated by a Turing machine enumerator).",
+      "englishSkeleton": "(⇐) Suppose enumerator $E$ enumerates $L$ (displaying strings at special state $q$). Construct semidecider $M$ on input $w$: run $E$ step by step; whenever $E$ enters state $q$, compare the displayed string $u$ with $w$. If $u = w$, halt and accept; otherwise resume $E$. If $w \\in L$, $E$ eventually outputs $w$ so $M$ halts; if $w \\notin L$, $M$ runs forever.\n\n(⇒) Suppose $M$ semidecides $L$. Let $w_0, w_1, w_2, \\dots$ be the lexicographic enumeration of $\\Sigma^*$. Construct enumerator $E$ using dovetailing (diagonal simulation):\nFor stage $k = 1, 2, 3, \\dots$:\n  For $i = 0, 1, \\dots, k-1$:\n    Simulate $M$ on $w_i$ for at most $k$ steps.\n    If $M(w_i)$ halts within $k$ steps, output $w_i$ (enter display state $q$).\n\nCorrectness: If $w \\in L$, then $w = w_i$ for some $i$ and $M(w_i)$ halts in some finite $t$ steps; at stage $k = \\max(i+1, t)$, $E$ outputs $w_i$. Conversely, $E$ only outputs strings on which $M$ halts. Dovetailing prevents any single non-halting input from blocking subsequent strings.",
+      "keyPoints": [
+        "反向（枚举器 ⇒ 半判定机）：逐步运行枚举器并在显示态比对输入 $w$，匹配即停机。",
+        "正向（半判定机 ⇒ 枚举器）：核心是 **Dovetailing（交错/对角模拟）**——第 $k$ 阶段对字典序前 $k$ 个串各模拟 $k$ 步。",
+        "必须点明为何不能串行模拟：某个 $w_i \\notin L$ 会死循环，导致后续 $w_j \\in L$ 永远不被枚举。"
+      ],
+      "pitfalls": "正向若写成“依次把每个 $w_i$ 跑到停机再输出”，直接零分！",
+      "source": "Lewis & Papadimitriou 2ed, Thm 5.7.2 (P268–269) · 杨莹春重点点名",
+      "pdfPage": null,
+      "tags": ["Ch5", "原书必考证明", "Dovetailing"]
+    },
+    {
+      "id": "card-thm-04",
+      "kind": "theorem",
+      "priority": "★★★ 必背原书定理",
+      "title": "Thm 5.7.3: L is Recursive ⇔ L is Lexicographically Turing-Enumerable",
+      "prompt": "Prove that a language $L$ is recursive if and only if $L$ is Turing-enumerable in strictly increasing lexicographic order.",
+      "englishSkeleton": "(⇒) Suppose $M$ decides $L$. Generate all strings $w_0, w_1, w_2, \\dots$ of $\\Sigma^*$ in lexicographic order. For each $w_i$, run decider $M(w_i)$ (which always halts); if $M$ accepts, output $w_i$ at display state $q$. Since every test terminates, all members of $L$ are enumerated in lexicographic order.\n\n(⇐) Suppose $E$ enumerates $L$ in lexicographic order. Split into two cases:\n- Case 1: $L$ is finite. Every finite language is regular, hence recursive (decided by a finite lookup table).\n- Case 2: $L$ is infinite. Construct decider $M$ on input $w$: run $E$ and inspect each output $u$.\n  - If $u = w$, halt and accept.\n  - If $u >_{\\text{lex}} w$, halt and reject.\nBecause $L$ is infinite and strictly increasing, $E$ must eventually output either $w$ or some string strictly larger than $w$, so $M$ halts on every input and decides $L$.",
+      "keyPoints": [
+        "正向：按字典序遍历 $\\Sigma^*$，逐个调用必停的判定机 $M$ 筛选输出。",
+        "反向**必须分 $L$ 有限与 $L$ 无限两种情况**！",
+        "有限语言天然递归；无限语言严格递增保证了必在有限步内出现 $\\ge_{\\text{lex}} w$ 的串，从而确保判定机必停。"
+      ],
+      "pitfalls": "反向最常见扣分点：漏分“$L$ 有限”情况——若 $L$ 有限且 $w$ 大于 $L$ 中最大串，直接等 $E$ 输出更大的串会死循环！",
+      "source": "Lewis & Papadimitriou 2ed, Thm 5.7.3 (P270)",
+      "pdfPage": null,
+      "tags": ["Ch5", "原书必考证明", "枚举定理"]
+    },
+    {
+      "id": "card-thm-05",
+      "kind": "theorem",
+      "priority": "★★★ 必背原书定理",
+      "title": "Thm 5.7.4: Proof of Rice's Theorem (General Reduction Template)",
+      "prompt": "State and prove Rice's Theorem: for any nontrivial property $\\mathcal{C} \\subsetneq \\mathrm{RE}$ ($\\mathcal{C} \\ne \\emptyset$), the index language $\\mathcal{F}(\\mathcal{C}) = \\{\\text{``}M\\text{''} : L(M) \\in \\mathcal{C}\\}$ is not recursive.",
+      "englishSkeleton": "Without loss of generality, assume $\\emptyset \\notin \\mathcal{C}$ (otherwise consider the complementary nontrivial class $\\overline{\\mathcal{C}} = \\mathrm{RE} - \\mathcal{C}$, since $\\mathcal{F}(\\mathcal{C})$ is recursive iff $\\mathcal{F}(\\overline{\\mathcal{C}})$ is recursive modulo valid encodings).\nSince $\\mathcal{C} \\ne \\emptyset$, fix a language $L_0 \\in \\mathcal{C}$ and a TM $M_0$ that semidecides $L_0$.\n\nReduce $H = \\{\\text{``}M\\text{''``}w\\text{''} : M \\text{ halts on } w\\}$ to $\\mathcal{F}(\\mathcal{C})$:\nGiven $\\langle M, w \\rangle$, effectively construct a TM $M'(x)$ that works as follows:\n1. Ignore $x$ temporarily and simulate $M$ on $w$.\n2. If $M(w)$ halts, then simulate $M_0$ on $x$ and accept iff $M_0(x)$ halts/accepts.\n\nCorrectness:\n- If $\\langle M, w \\rangle \\in H$, $M(w)$ halts, so $L(M') = L(M_0) = L_0 \\in \\mathcal{C}$, hence $\\text{``}M'\\text{''} \\in \\mathcal{F}(\\mathcal{C})$.\n- If $\\langle M, w \\rangle \\notin H$, $M(w)$ loops forever, so $M'$ never reaches step 2 and $L(M') = \\emptyset \\notin \\mathcal{C}$, hence $\\text{``}M'\\text{''} \\notin \\mathcal{F}(\\mathcal{C})$.\n\nThus $H \\le \\mathcal{F}(\\mathcal{C})$. Since $H$ is undecidable, $\\mathcal{F}(\\mathcal{C})$ is not recursive.",
+      "keyPoints": [
+        "WLOG 假定 $\\emptyset \\notin \\mathcal{C}$（若 $\\emptyset \\in \\mathcal{C}$ 则先对补性质 $\\mathrm{RE}-\\mathcal{C}$ 证明，注意合法编码集合可判定）。",
+        "固定一个属于 $\\mathcal{C}$ 的具体语言 $L_0$ 及其半判定机 $M_0$。",
+        "构造门控机 $M'(x)$：先跑 $M(w)$，停机再跑 $M_0(x)$，实现两态切换 $L_0$ vs $\\emptyset$。",
+        "明确双向等价得出 $H \\le \\mathcal{F}(\\mathcal{C})$。"
+      ],
+      "pitfalls": "记住：Rice 定理只能证“非 Recursive”，**不能用来证 non-RE**！且大题若明文禁用 Rice，可借用其门控思想手写具体归约。",
+      "source": "Lewis & Papadimitriou 2ed, Thm 5.7.4 (P270–271) · 金小刚/郑乾/顾实共推",
+      "pdfPage": null,
+      "tags": ["Ch5", "原书必考证明", "Rice定理"]
+    },
+    {
+      "id": "card-thm-06",
+      "kind": "theorem",
+      "priority": "★★★ 必背原书定理",
+      "title": "Sec 5.3: Undecidability of H and Non-R.E. of complement of H1",
+      "prompt": "Prove that the halting language $H = \\{\\text{``}M\\text{''``}w\\text{''} : M \\text{ halts on } w\\}$ is not recursive, and prove that $\\overline{H_1} = \\{\\text{``}M\\text{''} : M \\text{ does not halt on ``}M\\text{''}\\}$ is not recursively enumerable.",
+      "englishSkeleton": "Part 1 ($\\overline{H_1} \\notin \\mathrm{RE}$ by diagonalization):\nSuppose toward a contradiction that some TM $M^*$ semidecides $\\overline{H_1}$, i.e., for every TM $M$,\n$$M^* \\text{ halts on ``}M\\text{''} \\iff \\text{``}M\\text{''} \\in \\overline{H_1} \\iff M \\text{ does not halt on ``}M\\text{''}.$$\nSubstitute $M = M^*$: $M^*$ halts on `\"M*\"` iff $M^*$ does not halt on `\"M*\"`, a contradiction. Hence $\\overline{H_1} \\notin \\mathrm{RE}$ (and R.E. is not closed under complement).\n\nPart 2 ($H$ is not recursive):\nSuppose $H$ is recursive with decider $M_H$. Then $H_1 = \\{\\text{``}M\\text{''} : M \\text{ halts on ``}M\\text{''}\\}$ is also recursive: on input `\"M\"`, copy it to form `\"M\"\"M\"` and run $M_H$.\nSince recursive languages are closed under complement, $\\overline{H_1}$ would be recursive, hence R.E., contradicting Part 1. Therefore $H$ is not recursive.",
+      "keyPoints": [
+        "直接对角化证 $\\overline{H_1} \\notin \\mathrm{RE}$：反设 $M^*$ 半判定 $\\overline{H_1}$，把 `\"M*\"` 喂给 $M^*$ 导出悖论。",
+        "由 $H$ 递归 $\\Rightarrow H_1$ 递归（复制编码喂 $M_H$）$\\Rightarrow \\overline{H_1}$ 递归 $\\Rightarrow \\overline{H_1} \\in \\mathrm{RE}$，矛盾。",
+        "顺带直接得出重要推论：R.E. 对补不封闭，且 $\\mathrm{R} \\subsetneq \\mathrm{RE}$。"
+      ],
+      "pitfalls": "注意逻辑顺序不要循环论证；若考场按书上先设 $H$ 递归构造矛盾机 $D$，也要把 $D(\\text{``}D\\text{''})$ 停机等价条件写完整。",
+      "source": "Lewis & Papadimitriou 2ed, Sec 5.3",
+      "pdfPage": null,
+      "tags": ["Ch5", "原书必考证明", "对角化"]
+    },
+    {
+      "id": "card-thm-07",
+      "kind": "theorem",
+      "priority": "★★ 高频原书归约链",
+      "title": "Thm 5.4.2 (a)–(g): Empty-Tape Halting & Classic Undecidability Chain",
+      "prompt": "Outline the textbook reduction chain in Theorem 5.4.2 from $H$ to empty-tape halting $H_e$, and from $H_e$ to (c) halts on some input, (d) halts on all inputs, (e) two TMs halt on the same inputs, and (f) $L(M)$ is regular/CFL/recursive.",
+      "englishSkeleton": "1. $H \\le H_e = \\{\\text{``}M\\text{''} : M \\text{ halts on } e\\}$: given $\\langle M, w\\rangle$ with $w = a_1\\dots a_n$, construct $M_w = R a_1 R a_2 \\dots R a_n L_\\sqcup M$. Starting on blank tape $\\triangleright\\underline{\\sqcup}$, $M_w$ writes $w$, returns head to the blank before $w$, then runs $M$. Thus $M_w(e)$ halts iff $M(w)$ halts.\n2. $H_e \\le \\{\\text{``}M\\text{''} : \\exists x,\\; M(x) \\text{ halts}\\}$ and $H_e \\le \\{\\text{``}M\\text{''} : \\forall x,\\; M(x) \\text{ halts}\\}$: construct $M'$ that erases its arbitrary input $x$ to empty tape and then runs $M$ on $e$. If $M(e)$ halts, $M'$ halts on ALL inputs; otherwise on NO input.\n3. (d) $\\le$ (e) $\\{\\text{``}M_1\\text{''``}M_2\\text{''} : H(M_1)=H(M_2)\\}$: map `\"M\"` to `\"M\"\"M_all\"`, where $M_{\\text{all}}$ halts immediately on every input.\n4. $\\overline{H_e} \\le \\{\\text{``}M\\text{''} : L(M) \\text{ is regular / CFL / recursive}\\}$: given `\"M\"` (mapping malformed strings in $\\overline{H_e}$ to a fixed TM with empty language), build $M'(x)$ that first simulates $M(e)$; if $M(e)$ halts, $M'$ simulates UTM on $x$ to semidecide $H$ (non-recursive, hence non-CFL & non-regular). Thus $M(e)$ halts $\\Rightarrow L(M') = H$ (not in class), else $L(M') = \\emptyset$ (in class), proving both undecidability and non-R.E.",
+      "keyPoints": [
+        "$H \\le H_e$ 的核心宏机器：$M_w = R a_1 R a_2 \\dots R a_n L_\\sqcup M$。",
+        "擦除输入机一步同时打通“存在某输入停机”与“对所有输入停机”。",
+        "(f) 中用 $H$ 替代非正则/非 CFL/非递归语言，一条构造通杀三类性质不可判定。"
+      ],
+      "pitfalls": "注意 (f) 的构造里 $M(e)$ 停机对应 $L(M')=H$（不在类内），不停机对应 $\\emptyset$（在类内），给出的是 $\\overline{H_e} \\le L$（更强：顺便证了非 R.E.！）。",
+      "source": "Lewis & Papadimitriou 2ed, Thm 5.4.2 (P255–256) · 杨莹春 L14 精讲",
+      "pdfPage": null,
+      "tags": ["Ch5", "原书归约链", "空带停机"]
+    },
+    {
+      "id": "card-thm-08",
+      "kind": "theorem",
+      "priority": "★★ 高频原书证明",
+      "title": "Sec 4.7 & Thm 5.7.1: Primitive Recursive Proper Subset + R ⇔ RE ∩ co-RE",
+      "prompt": "(1) Prove that there exists a total Turing-computable function that is not primitive recursive, and explain why the same diagonalization fails for $\\mu$-recursive functions.\n(2) Prove $L$ is recursive iff both $L$ and $\\overline{L}$ are recursively enumerable.",
+      "englishSkeleton": "(1) Every primitive recursive function has a finite syntactic derivation built from basic functions, composition, and primitive recursion over a finite alphabet. Hence unary primitive recursive functions can be effectively enumerated as $f_0, f_1, f_2, \\dots$.\nDefine $g(n) = f_n(n) + 1$. Because every primitive recursive function is total and effectively evaluable from its description, $g$ is total and Turing-computable. Yet for every $i$, $g(i) = f_i(i) + 1 \\ne f_i(i)$, so $g \\ne f_i$; thus $g$ is not primitive recursive.\nWhy it fails for $\\mu$-recursive functions: unbounded minimization $\\mu y[h(x,y)=0]$ can yield partial (non-total) functions, and there is no algorithm to decide which $\\mu$-recursive expressions define total functions; if $f_n(n)$ is undefined, $f_n(n)+1$ is also undefined and no contradiction arises.\n\n(2) (⇒) If $M$ decides $L$, $M$ itself semidecides $L$ (convert reject state into loop), and flipping accept/reject semidecides $\\overline{L}$.\n(⇐) Given semideciders $M_1$ for $L$ and $M_2$ for $\\overline{L}$, on input $w$ alternate one step of $M_1(w)$ and one step of $M_2(w)$. Since $w \\in L$ or $w \\in \\overline{L}$, exactly one machine halts in finite time: accept if $M_1$ halts first, reject if $M_2$ halts first.",
+      "keyPoints": [
+        "原始递归定义式构成可判定/可有效枚举的语法串集合，且每个函数必为全函数（Total），因此对角函数 $g(n)=f_n(n)+1$ 必全可计算。",
+        "对 $\\mu$-递归失效的本质原因：无界极小化引入部分函数，且无法算法判定哪些表达式是全函数。",
+        "Thm 5.7.1 反向必须写“交替各走一步”，不可先跑完 $M_1$ 再跑 $M_2$。"
+      ],
+      "pitfalls": "只写“原始递归可数”而漏写“有效枚举 + 全函数保证 $g$ 可计算”会扣分。",
+      "source": "Lewis & Papadimitriou 2ed, Sec 4.7 & Thm 5.7.1 (P268)",
+      "pdfPage": null,
+      "tags": ["Ch4", "Ch5", "原始递归", "对角化"]
+    },
+    {
+      "id": "card-mech-01",
+      "kind": "mechanism",
+      "priority": "★★★ 必背机制简答",
+      "title": "Three-Tape Universal Turing Machine (UTM) Simulation",
+      "prompt": "Consider a 3-tape Universal Turing Machine $U'$ simulating a single-tape TM $M$ on input $w$ (Lewis & Papadimitriou Sec 5.2).\n(a) What is on each tape before initialization and after initialization?\n(b) What is the role of each tape, and how does $U'$ simulate one step of $M$?\n(c) What is the significance of UTM in computer science?",
+      "englishSkeleton": "(a) Before initialization (at startup):\n- Tape 1: input encoding `\"M\"\"w\"`.\n- Tape 2: blank.\n- Tape 3: blank.\nInitialization steps:\n1. Copy `\"M\"` from Tape 1 to Tape 2.\n2. Shift `\"w\"` to the left end of Tape 1 and prepend `\"▷⊔\"` so Tape 1 holds the encoded initial tape `\"▷⊔w\"` (with head at the scanned blank code).\n3. Write the encoded start state $q0^i$ (`\"s\"`) onto Tape 3.\n\n(b) Role of each tape during simulation (Lewis 5.2 convention):\n- Tape 1: encoded current tape contents of $M$; head sits on the leading `a` of the currently scanned symbol code.\n- Tape 2: transition table encoding `\"M\"` (quadruples); head stays at left end before each step.\n- Tape 3: encoded current state of $M$; head stays at left end before each step.\nSingle-step simulation: read current state on Tape 3 and current symbol code on Tape 1; scan Tape 2 for a matching quadruple. If found, update Tape 3 to the new state and either overwrite the symbol code on Tape 1 or move Tape 1's head left/right by one symbol code (extending with an encoded blank if stepping onto raw blank). If no quadruple matches, $M$ has halted, so $U'$ halts.\n\n(c) Significance: Realizes the \"program-as-data\" principle (separating hardware from software), laying the theoretical foundation for stored-program computers, interpreters, and compilers.",
+      "keyPoints": [
+        "**务必严守 Lewis 原书第 5.2 节三带编号**：带 1 = 模拟纸带、带 2 = 机器编码 `\"M\"`、带 3 = 当前状态编码！",
+        "把“启动瞬间（带 1 含 `\"M\"\"w\"`，带 2/3 空）”和“初始化完成后（带 1 `\"▷⊔w\"`、带 2 `\"M\"`、带 3 `\"s\"`）”两阶段写清，彻底规避歧义。",
+        "停机判据：在带 2 找不到匹配的 `(当前状态, 当前符号)` 四元组即停机。"
+      ],
+      "pitfalls": "【勘误提醒】60 页分类题集 p.37 将带 1 放机器编码、带 2 放模拟纸带（与原书相反）；24–25 民间答案直接把初始化后状态写成启动状态。浙大闭卷请一律按 Lewis 5.2 节分两阶段写。",
+      "source": "Lewis & Papadimitriou 2ed, Sec 5.2 (P250) · 24–25 期末第 4 题",
+      "pdfPage": 37,
+      "tags": ["Ch5", "UTM三带机制", "勘误注意"]
+    },
+    {
+      "id": "card-mech-02",
+      "kind": "mechanism",
+      "priority": "★★ 高频机制简答",
+      "title": "Deterministic 3-Tape TM Simulating a Nondeterministic TM (NTM)",
+      "prompt": "Explain in detail how a deterministic 3-tape Turing machine $D$ simulates a nondeterministic Turing machine $N$ (with maximum branching degree $b$), clearly stating the role of each tape and why breadth-first search is essential.",
+      "englishSkeleton": "Tape roles:\n- Tape 1 (read-only input tape): permanently stores the original input $w$.\n- Tape 2 (simulation work tape): for each trial, erased and reloaded with $w$, then used to simulate $N$ along one deterministic branch.\n- Tape 3 (address / choice tape): enumerates all finite choice strings $c \\in \\{1, 2, \\dots, b\\}^*$ in lexicographic (length-increasing, BFS) order.\n\nSimulation loop:\n1. Copy $w$ from Tape 1 to Tape 2.\n2. Simulate $N$ on Tape 2, using the $j$-th symbol of Tape 3 to select which transition to take at step $j$.\n3. If $N$ reaches an accepting/halting state before Tape 3 runs out, $D$ halts and accepts.\n4. If a choice index is invalid, a branch rejects/gets stuck, or Tape 3 ends without accepting, abort this run, increment the address string on Tape 3 to the next lexicographic string, and repeat from step 1.\n\nWhy BFS instead of DFS: An NTM may have an infinite computation branch alongside a finite accepting branch. Depth-first search would get trapped forever on the infinite branch and fail to accept; enumerating finite address strings by increasing length guarantees every finite accepting path of length $k$ is reached in finite time.",
+      "keyPoints": [
+        "三条带分工清晰：带 1 只读存原始输入 $w$、带 2 每次重置拷入 $w$ 跑单条分支、带 3 按长度递增词典序枚举有限地址串。",
+        "核心考眼：必须解释为何用 **BFS（按深度/长度递增）** 而非 DFS——防止某条无限不接受分支饿死有限步接受分支。"
+      ],
+      "pitfalls": "漏讲“每次重新从带 1 拷贝 $w$ 重置带 2”或漏解释“为何不能 DFS”都会失分。",
+      "source": "Lewis & Papadimitriou 2ed, Sec 4.4 · 22–23 期末第 6 题",
+      "pdfPage": null,
+      "tags": ["Ch4", "NTM模拟", "三带机制"]
+    },
+    {
+      "id": "card-red-01",
+      "kind": "reduction",
+      "priority": "★★★ 压轴归约真题",
+      "title": "25–26 Final: L = {<M> | L(M) is regular} (No Rice)",
+      "prompt": "Classify $L = \\{\\langle M \\rangle : M \\text{ is a TM and } L(M) \\text{ is regular}\\}$ as Recursive, R.E. but not Recursive, or not R.E., and prove your answer without appealing to Rice's theorem.",
+      "englishSkeleton": "Classification: Not R.E. (in fact, neither R.E. nor co-R.E.).\n\nProof of $L \\notin \\mathrm{RE}$ (reduce $\\overline{H} \\le L$):\nGiven a valid pair $\\langle M, w \\rangle$, effectively construct a TM $M_1$ that on input $x$ works as follows:\n1. Simulate $M$ on $w$.\n2. If $M(w)$ halts, accept $x$ iff $x \\in \\{a^n b^n : n \\ge 0\\}$ (otherwise reject/loop).\n(On malformed encodings outside $H$, i.e. inside $\\overline{H} = \\Sigma^* - H$, output a fixed TM $M_\\emptyset$ with $L(M_\\emptyset) = \\emptyset \\in \\mathrm{REG}$, so the output lies in $L$.)\n\nTwo directions:\n- If $\\langle M, w \\rangle \\in \\overline{H}$ ($M(w)$ never halts): $M_1$ never reaches step 2, so $L(M_1) = \\emptyset$, which is regular $\\implies \\langle M_1 \\rangle \\in L$.\n- If $\\langle M, w \\rangle \\notin \\overline{H}$ ($M(w)$ halts): $M_1$ reaches step 2, so $L(M_1) = \\{a^n b^n : n \\ge 0\\}$, which is non-regular $\\implies \\langle M_1 \\rangle \\notin L$.\n\nTherefore $\\langle M, w \\rangle \\in \\overline{H} \\iff \\langle M_1 \\rangle \\in L$. Since $\\overline{H} \\notin \\mathrm{RE}$ and the mapping is total computable, $L \\notin \\mathrm{RE}$.\n(Bonus: to also show $L \\notin \\mathrm{co\\text{-}RE}$, build $M_2(x)$ that accepts immediately if $x \\in \\{a^n b^n\\}$ else simulates $M(w)$ and accepts on halt, mapping malformed inputs outside $H$ to a fixed TM with language $\\{a^n b^n\\} \\notin L$, giving $H \\le L$.)",
+      "fiveElements": {
+        "verdict": "not R.E.（第一行必写，占 3–5 分）",
+        "baselineAndDirection": "基准 $\\overline{H} \\notin \\mathrm{RE}$，归约方向 $\\overline{H} \\le L$",
+        "construction": "门控机 $M_1(x)$：先模拟 $M(w)$，停机后仅接受 $x \\in \\{a^n b^n\\}$（严禁写 if M not halt）",
+        "malformedInput": "非法串属于 $\\overline{H} = \\Sigma^* - H$，故映射到固定空语言机器 $M_\\emptyset$（$L(M_\\emptyset)=\\emptyset$ 正则 $\\implies \\in L$），保证两头归属一致",
+        "equivalence": "$M(w)$ 不停 $\\Rightarrow L(M_1)=\\emptyset$ 正则（$\\in L$）；停 $\\Rightarrow \\{a^nb^n\\}$ 非正则（$\\notin L$）"
+      },
+      "keyPoints": [
+        "第一行先写结论 `Not R.E.`；记住目标语言包含 $\\emptyset$（正则），所以不停机落入 $L$，自然对应 $\\overline{H} \\le L$。",
+        "若用补集角度，也可直接指明非法编码按常规定义 $\\notin H$（即 $\\in \\overline{H}$），此时非法编码应映射到空语言机器 $M_\\emptyset$（$\\in L$）——务必保证两头对非法编码处理一致！"
+      ],
+      "pitfalls": "非法编码最易写反：若 $\\overline{H} = \\Sigma^* - H$，则非法串属于 $\\overline{H}$，归约函数对非法串应输出 $\\in L$ 的机器（如空语言机 $M_\\emptyset$）！",
+      "source": "25–26 期末压轴第 6 题",
+      "pdfPage": null,
+      "tags": ["Ch5", "禁用Rice", "not-RE", "归约五要素"]
+    },
+    {
+      "id": "card-red-02",
+      "kind": "reduction",
+      "priority": "★★★ 压轴归约真题",
+      "title": "25–26 Final: L = {<M, A> | M is TM, A is DFA, L(M) ∩ L(A) ≠ ∅}",
+      "prompt": "Classify $L = \\{\\langle M, A \\rangle : M \\text{ is a TM},\\; A \\text{ is a DFA},\\; L(M) \\cap L(A) \\ne \\emptyset\\}$ and prove your classification without Rice's theorem.",
+      "englishSkeleton": "Classification: R.E. but not Recursive.\n\nPart 1 (R.E. — semidecider via dovetailing):\nOn input $\\langle M, A \\rangle$, validate the encoding of TM $M$ and DFA $A$. Enumerate $\\Sigma^* = \\{s_0, s_1, \\dots\\}$. At stage $t = 1, 2, \\dots$, for $i = 0, \\dots, t-1$: first run DFA $A(s_i)$ (always halts); if $A$ accepts $s_i$, simulate $M(s_i)$ for $t$ steps. If $M(s_i)$ accepts within $t$ steps, halt and accept. If a common string exists, it is found at some finite stage; otherwise the recognizer runs forever.\n\nPart 2 (Not Recursive — reduce $H \\le L$):\nFix a trivial 1-state DFA $A_{\\text{all}}$ with $L(A_{\\text{all}}) = \\Sigma^*$. Given $\\langle M, w \\rangle$, construct TM $M'$ that ignores its input $x$, simulates $M(w)$, and accepts if $M(w)$ halts. Output $\\langle M', A_{\\text{all}} \\rangle$ (on malformed input, output a fixed invalid pair or a rejecting TM with $A_{\\text{all}}$).\n- If $\\langle M, w \\rangle \\in H$: $M(w)$ halts $\\implies L(M') = \\Sigma^* \\implies L(M') \\cap L(A_{\\text{all}}) = \\Sigma^* \\ne \\emptyset \\implies \\langle M', A_{\\text{all}} \\rangle \\in L$.\n- If $\\langle M, w \\rangle \\notin H$: $M(w)$ loops $\\implies L(M') = \\emptyset \\implies L(M') \\cap L(A_{\\text{all}}) = \\emptyset \\implies \\langle M', A_{\\text{all}} \\rangle \\notin L$.\nThus $H \\le L$, so $L$ is not recursive.",
+      "fiveElements": {
+        "verdict": "R.E. but not Recursive（两半都要写全！）",
+        "baselineAndDirection": "半判定用 Dovetailing；不可判定从 $H \\le L$",
+        "construction": "固定 DFA $A_{\\text{all}}$（$L(A_{\\text{all}})=\\Sigma^*$），构造 $M'(x)$ 忽略 $x$ 跑 $M(w)$ 停机即接受",
+        "malformedInput": "非法编码输出固定拒绝机配 $A_{\\text{all}}$（交集为空 $\\notin L$）",
+        "equivalence": "$M(w)$ 停 $\\Rightarrow$ 交为 $\\Sigma^* \\ne \\emptyset$；不停 $\\Rightarrow$ 交为 $\\emptyset$"
+      },
+      "keyPoints": [
+        "证明 RE 非 R 必须写全两半：半判定（交错模拟）+ 映射归约（$H \\le L$），少一半丢一半分！",
+        "把 DFA $A$ 固定为全接受机 $\\Sigma^*$ 是最干净的归约手法。"
+      ],
+      "pitfalls": "切忌只写归约忘了写 Dovetailing 半判定机。",
+      "source": "25–26 期末压轴第 6 题",
+      "pdfPage": null,
+      "tags": ["Ch5", "禁用Rice", "RE非R", "归约五要素"]
+    },
+    {
+      "id": "card-red-03",
+      "kind": "reduction",
+      "priority": "★★ 高频归约真题",
+      "title": "25–26 Turing Final: Two TMs Both Halt on at Least 2026 Strings",
+      "prompt": "Define $f(\\langle M_1, M_2 \\rangle) = 1$ if there exist at least $2026$ strings on which both $M_1$ and $M_2$ halt, and $0$ otherwise. Prove that $f$ is uncomputable by reducing $\\mathrm{HALT}$ to it.",
+      "englishSkeleton": "Proof (reduce $\\mathrm{HALT}$ to $f$):\nSuppose a total TM $D$ computes $f$. For any instance $\\langle M, w \\rangle$ (reject malformed inputs directly in the decider for $\\mathrm{HALT}$), effectively construct two TMs:\n- $M_1(z)$: ignores $z$ and simulates $M(w)$; if $M(w)$ halts (accept or reject), $M_1$ halts.\n- $M_2(z)$: halts immediately on every input $z$.\n\nCorrectness:\n- If $\\langle M, w \\rangle \\in \\mathrm{HALT}$: both $M_1$ and $M_2$ halt on every string in $\\{0,1\\}^*$ (in particular $\\epsilon, 0, 0^2, \\dots, 0^{2025}$ give $2026$ distinct witnesses), so $f(\\langle M_1, M_2 \\rangle) = 1$.\n- If $\\langle M, w \\rangle \\notin \\mathrm{HALT}$: $M_1$ never halts on any input, so there are $0 < 2026$ common halting strings, hence $f(\\langle M_1, M_2 \\rangle) = 0$.\n\nThus running $D(\\langle M_1, M_2 \\rangle)$ would decide $\\mathrm{HALT}$, contradiction. Therefore $f$ is uncomputable.",
+      "fiveElements": {
+        "verdict": "Uncomputable（对应语言为 R.E. but not Recursive）",
+        "baselineAndDirection": "基准 $\\mathrm{HALT}$ 不可判定，归约 $\\mathrm{HALT} \\le L_f$",
+        "construction": "$M_1(z)$ 模拟 $M(w)$ 停则停；$M_2(z)$ 对一切输入立刻停机",
+        "malformedInput": "题干已定义非法编码上 $f=0$，判定机可先校验 $\\langle M,w\\rangle$ 合法性",
+        "equivalence": "$M(w)$ 停 $\\Rightarrow$ 共同停机串无穷多（$\\ge 2026$）$\\Rightarrow f=1$；不停 $\\Rightarrow 0$ 个 $\\Rightarrow f=0$"
+      },
+      "keyPoints": [
+        "让第二台机器 $M_2$ 恒停机，把双机问题退化为单机停机。",
+        "特别注意题目问的是“停机（halt）”而非“接受（accept）”，$M_1$ 在 $M(w)$ 无论接受还是拒绝停机时都应停机。"
+      ],
+      "pitfalls": "混淆 halt 与 accept 会在细节上被扣分。",
+      "source": "25–26 图灵班回忆卷原题 5",
+      "pdfPage": 48,
+      "tags": ["Ch5", "归约五要素", "双机停机"]
+    },
+    {
+      "id": "card-red-04",
+      "kind": "reduction",
+      "priority": "★★★ 压轴归约真题",
+      "title": "24–25 Final: Two TM Languages Intersect Nonemptily",
+      "prompt": "Classify $L = \\{\\langle M_1, M_2 \\rangle : M_1, M_2 \\text{ are TMs and } \\exists x \\in L(M_1) \\cap L(M_2)\\}$ as Recursive, R.E. not Recursive, or not R.E., and prove your answer.",
+      "englishSkeleton": "Classification: R.E. but not Recursive.\n\nPart 1 (R.E. — dovetailing):\nReject malformed pairs. Enumerate $\\Sigma^* = \\{s_0, s_1, \\dots\\}$. At stage $t = 1, 2, \\dots$, simulate both $M_1$ and $M_2$ on each $s_0, \\dots, s_{t-1}$ for $t$ steps. Accept as soon as some $s_i$ is accepted by both $M_1$ and $M_2$.\n\nPart 2 (Not Recursive — reduce $H \\le L$):\nGiven $\\langle M, w \\rangle$ (map malformed inputs to a fixed pair of rejecting TMs), build $M_1(z)$ that ignores $z$, simulates $M(w)$, and accepts if $M(w)$ halts; let $M_2$ be a fixed TM accepting every string (or make $M_2 = M_1$).\n- If $\\langle M, w \\rangle \\in H$: $L(M_1) = \\Sigma^*$, $L(M_2) = \\Sigma^*$, so $L(M_1) \\cap L(M_2) = \\Sigma^* \\ne \\emptyset \\implies \\langle M_1, M_2 \\rangle \\in L$.\n- If $\\langle M, w \\rangle \\notin H$: $L(M_1) = \\emptyset$, so $L(M_1) \\cap L(M_2) = \\emptyset \\implies \\langle M_1, M_2 \\rangle \\notin L$.\nThus $H \\le L$, proving $L$ is undecidable.",
+      "fiveElements": {
+        "verdict": "R.E. but not Recursive",
+        "baselineAndDirection": "半判定用 Dovetailing；不可判定从 $H \\le L$",
+        "construction": "$M_1(z)$ 模拟 $M(w)$ 停则接受，$M_2$ 恒接受一切串（或令 $M_2=M_1$）",
+        "malformedInput": "非法输入映射到固定恒拒绝机对（交为空 $\\notin L$）",
+        "equivalence": "$M(w)$ 停 $\\Rightarrow$ 交非空（$\\in L$）；不停 $\\Rightarrow$ 交为空（$\\notin L$）"
+      },
+      "keyPoints": [
+        "半判定必须用 Dovetailing 同步交错模拟 $M_1, M_2$ 与不同输入串。",
+        "归约令 $M_2$ 恒接受或 $M_2=M_1$ 均可，注意写明非法编码处理。"
+      ],
+      "pitfalls": "只交错模拟两个机器而串行枚举输入串 $s_0, s_1, \\dots$ 同样会在第一个不接受串卡死！",
+      "source": "24–25 期末第 5(b) 题 · 21–22 期末第 6(2) 题",
+      "pdfPage": 47,
+      "tags": ["Ch5", "RE非R", "归约五要素"]
+    },
+    {
+      "id": "card-red-05",
+      "kind": "reduction",
+      "priority": "★★ 高频可判定分类题",
+      "title": "24–25 Final: DFA Accepts Exactly 2025 Distinct Strings",
+      "prompt": "Classify $L = \\{\\langle M \\rangle : M \\text{ is a DFA that accepts exactly } 2025 \\text{ distinct input strings}\\}$ and prove your answer.",
+      "englishSkeleton": "Classification: Recursive (Decidable).\n\nDecision algorithm on input $\\langle M \\rangle$:\n1. Validate that $\\langle M \\rangle$ encodes a legal DFA $M = (K, \\Sigma, \\delta, s, F)$; reject if malformed.\n2. Find the set of useful states $U = \\{q \\in K : q \\text{ is reachable from } s \\text{ AND can reach some } f \\in F\\}$ via forward BFS from $s$ and backward BFS from $F$. If $s \\notin U$, then $|L(M)| = 0 \\ne 2025$, reject.\n3. Cycle check on induced subgraph $G[U]$: if $G[U]$ contains any directed cycle, then some string $u v^i w$ ($|v|\\ge 1$) is accepted for all $i \\ge 0$, so $L(M)$ is infinite $\\implies$ reject.\n4. Exact path counting on DAG $G[U]$: otherwise $G[U]$ is a DAG. Process states $q \\in U$ in reverse topological order computing\n$$C(q) = \\mathbf{1}_{q \\in F} + \\sum_{d \\in \\Sigma,\\; \\delta(q,d) \\in U} C(\\delta(q, d)).$$\n(Alternatively, since $L(M)$ is finite, every accepted string has length $< |K|$, so simply simulate $M$ on all strings of length $< |K|$ and count.)\n5. Accept iff $C(s) = 2025$; otherwise reject.\nAll steps terminate in finite time, so $L$ is recursive.",
+      "fiveElements": {
+        "verdict": "Recursive（可判定）",
+        "baselineAndDirection": "正面构造总停机判定算法（无需归约）",
+        "construction": "有效状态子图 $U$ 判环（有环即无限拒）+ DAG 逆拓扑序 DP 计数 $C(s)=2025$（或长度 $<|K|$ 穷举）",
+        "malformedInput": "第一步校验合法 DFA 编码，非法直接拒绝",
+        "equivalence": "无环 $\\iff L(M)$ 有限，且每条接受串唯一对应从 $s$ 出发的接收路径"
+      },
+      "keyPoints": [
+        "两种等价必停算法都给满分：① 有效子图判环 + DAG 计数；② 判有限（无有效环 / 无长度在 $[|K|, 2|K|-1]$ 的接受串）后穷举所有长度 $<|K|$ 的串计数。",
+        "【勘误注意】`2024-2025_期末回忆卷及参考答案_nofound404.pdf` p.4 误称“DFA 接受所有串”而推得 $L=\\emptyset$，属于严重错误，切勿照抄！"
+      ],
+      "pitfalls": "判环必须限定在“从初态可达且能到达终态”的有效子图 $U$ 中——死状态上的自环不使语言无限！",
+      "source": "24–25 期末第 5(a) 题",
+      "pdfPage": 47,
+      "tags": ["Ch5", "Recursive", "DFA判定", "勘误注意"]
+    },
+    {
+      "id": "card-red-06",
+      "kind": "reduction",
+      "priority": "★★★ 压轴归约真题（含p.46勘误）",
+      "title": "23–24 Final: B = {\"M\" | L(M) is finite} (p.46 Complement-Bar Fix)",
+      "prompt": "Classify $B = \\{\\text{``}M\\text{''} : M \\text{ is a TM and } L(M) \\text{ is finite}\\}$ as Recursive, R.E. not Recursive, or not R.E., and justify your answer without Rice's theorem.",
+      "englishSkeleton": "Classification: Not R.E.\n\nProof (reduce $\\overline{\\mathrm{HALT}} \\le B$):\nRecall that $\\mathrm{HALT}$ is R.E. but undecidable, so $\\overline{\\mathrm{HALT}} \\notin \\mathrm{RE}$.\nDefine a total computable map $f$ as follows:\n- Given a valid pair $\\langle M, w \\rangle$, output the encoding $\\langle N \\rangle$ of a TM $N$ that ignores its input $z$, simulates $M(w)$, and accepts/halts as soon as $M(w)$ halts.\n- Given a malformed encoding (which lies outside $\\mathrm{HALT}$, hence inside $\\overline{\\mathrm{HALT}}$), output a fixed TM $N_\\emptyset$ with $L(N_\\emptyset) = \\emptyset \\in B$.\n\nTwo directions:\n- If $\\langle M, w \\rangle \\in \\overline{\\mathrm{HALT}}$ ($M(w)$ runs forever): $L(N) = \\emptyset$, which is finite $\\implies \\langle N \\rangle \\in B$.\n- If $\\langle M, w \\rangle \\notin \\overline{\\mathrm{HALT}}$ ($M(w)$ halts): $L(N) = \\Sigma^*$, which is infinite $\\implies \\langle N \\rangle \\notin B$.\n\nHence $x \\in \\overline{\\mathrm{HALT}} \\iff f(x) \\in B$. If $B$ were R.E., a recognizer for $B$ composed with $f$ would recognize $\\overline{\\mathrm{HALT}}$, contradiction. Therefore $B \\notin \\mathrm{RE}$.",
+      "fiveElements": {
+        "verdict": "Not R.E.",
+        "baselineAndDirection": "基准 $\\overline{\\mathrm{HALT}} \\notin \\mathrm{RE}$，归约方向 $\\overline{\\mathrm{HALT}} \\le B$",
+        "construction": "$N(z)$ 忽略 $z$ 跑 $M(w)$，停机则接受",
+        "malformedInput": "非法串属于 $\\overline{\\mathrm{HALT}}$，映射到固定空语言机 $N_\\emptyset$（属于 $B$）",
+        "equivalence": "$M(w)$ 不停 $\\Rightarrow L(N)=\\emptyset$ 有限（$\\in B$）；停 $\\Rightarrow \\Sigma^*$ 无限（$\\notin B$），故 $x\\in\\overline{\\mathrm{HALT}}\\iff f(x)\\in B$"
+      },
+      "keyPoints": [
+        "【核心勘误】60 页分类题集 p.46 表下漏印上划线，误写为 `x ∈ HALT ⇔ f(x) ∈ B` 和 `recognize HALT`——HALT 本身就是 RE，不会矛盾！正确必须是 $\\overline{\\mathrm{HALT}}$！",
+        "因为 $\\emptyset$ 是有限语言，不停机自然落入 $B$，正是 $\\overline{\\mathrm{HALT}} \\le B$ 的标准模型。"
+      ],
+      "pitfalls": "考场千万别漏掉 $\\overline{\\mathrm{HALT}}$ 的补集上划线。",
+      "source": "23–24 期末第 7(b) 题（已修正 p.46 勘误）",
+      "pdfPage": 46,
+      "tags": ["Ch5", "not-RE", "勘误注意", "归约五要素"]
+    },
+    {
+      "id": "card-red-07",
+      "kind": "reduction",
+      "priority": "★★ 高频归约真题",
+      "title": "22–23 Final: L(M) Contains at Most 2023 Palindromes",
+      "prompt": "Classify $L = \\{\\text{``}M\\text{''} : M \\text{ is a TM and } L(M) \\text{ contains at most } 2023 \\text{ palindromes}\\}$ and prove your classification without Rice's theorem.",
+      "englishSkeleton": "Classification: Not R.E.\n\nProof (reduce $\\overline{H} \\le L$):\nGiven a valid instance $\\langle M, w \\rangle$, construct TM $N(x)$ as follows:\n1. First check whether $x$ is a palindrome ($x = x^R$); if not, reject immediately.\n2. If $x$ is a palindrome, simulate $M(w)$; if $M(w)$ halts, accept $x$.\n(On malformed input outside $H$, i.e. in $\\overline{H}$, output a fixed TM $N_\\emptyset$ with empty language $\\in L$.)\n\nTwo directions:\n- If $\\langle M, w \\rangle \\in \\overline{H}$ ($M(w)$ never halts): $N$ accepts no string, so $L(N) = \\emptyset$ contains $0 \\le 2023$ palindromes $\\implies \\text{``}N\\text{''} \\in L$.\n- If $\\langle M, w \\rangle \\notin \\overline{H}$ ($M(w)$ halts): $N$ accepts every palindrome (infinitely many, e.g. $a^k$ for all $k \\ge 0$), which exceeds $2023$ $\\implies \\text{``}N\\text{''} \\notin L$.\n\nThus $\\overline{H} \\le L$. Since $\\overline{H} \\notin \\mathrm{RE}$, $L$ is not R.E.",
+      "fiveElements": {
+        "verdict": "Not R.E.",
+        "baselineAndDirection": "基准 $\\overline{H} \\notin \\mathrm{RE}$，归约方向 $\\overline{H} \\le L$",
+        "construction": "$N(x)$ 先判 $x=x^R$（否则拒），再模拟 $M(w)$ 停机则接受（甚至可更简：直接忽略 $x$ 跑 $M(w)$ 停则接受，因 $\\Sigma^*$ 亦含无穷多回文）",
+        "malformedInput": "非法串（$\\in \\overline{H}$）映射到固定空语言机 $N_\\emptyset$（含 $0\\le 2023$ 个回文，$\\in L$）",
+        "equivalence": "$M(w)$ 不停 $\\Rightarrow 0\\le 2023$ 个回文（$\\in L$）；停 $\\Rightarrow$ 无穷多回文（$\\notin L$）"
+      },
+      "keyPoints": [
+        "“至多 $k$ 个”和“恰好 $k$ 个”这类上界/精确计数，永远从 $\\overline{H}$ 归约证 not R.E.！",
+        "由于 $\\Sigma^*$ 本身就有无穷多回文，直接令 $N(x)$ 模拟 $M(w)$ 停机则接受同样完全成立。"
+      ],
+      "pitfalls": "切勿把“至多 2023 个”错看成“至少 2023 个”。",
+      "source": "22–23 期末第 7(2) 题",
+      "pdfPage": null,
+      "tags": ["Ch5", "not-RE", "归约五要素"]
+    },
+    {
+      "id": "card-red-08",
+      "kind": "reduction",
+      "priority": "★★ 高频归约真题",
+      "title": "17–18 Final: TM Accepts at Least Two Strings of Different Lengths",
+      "prompt": "Classify $L_6 = \\{\\text{``}M\\text{''} : \\text{TM } M \\text{ accepts at least two strings of different lengths}\\}$ and prove your answer without Rice's theorem.",
+      "englishSkeleton": "Classification: R.E. but not Recursive.\n\nPart 1 (R.E. — dovetailing):\nReject malformed encodings. Enumerate $\\Sigma^* = \\{s_0, s_1, \\dots\\}$. At stage $t = 1, 2, \\dots$, simulate $M$ on $s_0, \\dots, s_{t-1}$ for $t$ steps each, recording lengths of accepted strings. Halt and accept as soon as two distinct lengths are observed.\n\nPart 2 (Not Recursive — reduce $H \\le L_6$):\nGiven $\\langle M, w \\rangle$ (map malformed inputs to a fixed rejecting TM), construct TM $N$ over $\\{0, 1\\}$: on input $x$, if $x \\notin \\{\\epsilon, 0\\}$ reject; if $x \\in \\{\\epsilon, 0\\}$, simulate $M(w)$ and accept as soon as $M(w)$ halts.\n- If $\\langle M, w \\rangle \\in H$: $L(N) = \\{\\epsilon, 0\\}$, containing two strings of lengths $0 \\ne 1 \\implies \\text{``}N\\text{''} \\in L_6$.\n- If $\\langle M, w \\rangle \\notin H$: $L(N) = \\emptyset$, containing $0$ strings $\\implies \\text{``}N\\text{''} \\notin L_6$.\nThus $H \\le L_6$, so $L_6$ is undecidable.",
+      "fiveElements": {
+        "verdict": "R.E. but not Recursive",
+        "baselineAndDirection": "半判定用 Dovetailing 记长度集合；不可判定从 $H \\le L_6$",
+        "construction": "$N(x)$ 仅对 $x \\in \\{\\epsilon, 0\\}$ 模拟 $M(w)$ 停机则接受（或接受一切串）",
+        "malformedInput": "非法输入映射为固定空语言机（$\\notin L_6$）",
+        "equivalence": "$M(w)$ 停 $\\Rightarrow L(N)=\\{\\epsilon,0\\}$ 含长 $0,1$ 两串（$\\in L_6$）；不停 $\\Rightarrow \\emptyset$（$\\notin L_6$）"
+      },
+      "keyPoints": [
+        "必须写全“半判定 + 归约”两半！",
+        "归约构造里挑 $\\{\\epsilon, 0\\}$ 两个长度显然不同的串最干净利落。"
+      ],
+      "pitfalls": "漏写半判定机的 Dovetailing 或漏检查“长度不同”条件会扣分。",
+      "source": "17–18 期末第 6(b) 题",
+      "pdfPage": 45,
+      "tags": ["Ch5", "RE非R", "归约五要素"]
+    }
+  ],
+  "errata": [
+    "60 页分类题集 p.46（23–24 原题 7(b)）：表下漏印补集上划线，正确应为 $x \\in \\overline{\\mathrm{HALT}} \\iff f(x) \\in B$，并推出识别 $\\overline{\\mathrm{HALT}}$ 矛盾。",
+    "60 页分类题集 p.37（24–25 原题 4）：三带 UTM 将带 1 放机器编码、带 2 放模拟纸带；浙大闭卷请统一按 Lewis 原书第 5.2 节写：带 1 模拟纸带、带 2 机器编码、带 3 当前状态。",
+    "24–25 民间参考答案（nofound404 版）3 处硬错：p.1 误用非 CFL $\\{a^i:i\\text{ prime}\\}$ 作反例；p.2 2(a) 误交 $a^*b^*$ 实为空集（正解交 $a^+bab^+$，见分类题集 p.15）；p.4 6(a) 误称 DFA 接受所有串（正解有效子图判环 + DAG 计数，见分类题集 p.47）。"
+  ]
+}
