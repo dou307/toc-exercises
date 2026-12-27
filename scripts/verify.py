@@ -65,13 +65,17 @@ def validate_objective(payload: dict) -> None:
     leaking = [q["id"] for q in questions if forbidden_pat.search(" ".join(walk_strings(q)))]
     assert not leaking, f"客观题中检测到图灵班超纲内容: {leaking}"
 
-    # 校验每一题字段与合法答案
+    # 校验每一题字段、全英题干选项（零汉字）与合法答案
+    cjk_pat = re.compile(r"[\u4e00-\u9fff]")
     for q in questions:
         assert q["type"] in {"tf", "single", "multi", "fill"}, f"非法题型: {q['id']}"
         assert q["chapter"] in {"Ch1", "Ch2", "Ch3", "Ch4", "Ch5"}, f"非法章节: {q['id']}"
         assert q["stem"].strip() and q["explanation"].strip(), f"题干或解析为空: {q['id']}"
+        assert not cjk_pat.search(q["stem"]), f"题干含中文字符（须全英文闭卷口径）: {q['id']}"
         opts = q["options"]
         assert isinstance(opts, list)
+        for o in opts:
+            assert not cjk_pat.search(o["text"]), f"选项含中文字符（须全英文闭卷口径）: {q['id']} {o['key']}"
         keys = {o["key"] for o in opts}
         if q["type"] == "tf":
             assert q["answer"] in {"T", "F"} and keys == {"T", "F"}, f"判断题格式错: {q['id']}"

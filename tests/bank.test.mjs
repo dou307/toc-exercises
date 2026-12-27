@@ -11,6 +11,12 @@ test("题库稳定 ID 与分布", () => {
   assert.equal(new Set(objective.questions.map((item) => item.id)).size, 107);
   assert.ok(objective.questions.some((item) => item.id === "zq26-q2-20" && item.pdfPage === 50));
   assert.deepEqual(objective.questions.filter((item) => item.figure).length, 16);
+  for (const item of objective.questions) {
+    assert.doesNotMatch(item.stem, /[\u4e00-\u9fff]/, `${item.id} stem contains CJK`);
+    for (const option of item.options) {
+      assert.doesNotMatch(option.text, /[\u4e00-\u9fff]/, `${item.id} option ${option.key} contains CJK`);
+    }
+  }
 });
 
 test("分类库与证明卡结构", () => {
