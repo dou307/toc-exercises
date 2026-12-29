@@ -1,19 +1,30 @@
 import { formatRichText, renderMath } from "./math.js";
 import {
+  autoStarCard,
+  autoStarClassify,
+  autoStarQuestion,
   clearAnswer,
   clearClassifyWrong,
   clearWrong,
   exportState,
+  getAutoStarWrong,
   getMasteredCount,
   getState,
   importState,
+  isCardStarred,
+  isClassifyStarred,
+  isStarred,
   markClassifyWrong,
   markWrong,
   recordClosureResult,
   resetState,
   setAnswer,
+  setAutoStarWrong,
   setClassifyAnswer,
   setSelfAssessment,
+  toggleCardStar,
+  toggleClassifyStar,
+  toggleStar,
 } from "./state.js";
 import {
   computeExamSummary,
@@ -35,6 +46,7 @@ const CLOSURE_CATEGORIES = ["Regular", "CFL", "Recursive", "RE"];
 const TYPE_LABELS = { tf: "判断", single: "单选", multi: "多选", fill: "填空" };
 const KIND_LABELS = { theorem: "原书必考定理", mechanism: "模拟机制", reduction: "高频归约" };
 const EXAM_DURATION_MS = 30 * 60 * 1000;
+const NEEDS_REVIEW_CARD_STATUSES = new Set(["retry", "review", "need-review", "again"]);
 
 const bankView = {
   query: "",
@@ -100,6 +112,14 @@ async function loadData() {
 
 function state() {
   return getState();
+}
+
+function isNeedsReviewCardStatus(status) {
+  return NEEDS_REVIEW_CARD_STATUSES.has(status);
+}
+
+function favoriteLabel(starred) {
+  return starred ? "★ 已收藏" : "☆ 收藏";
 }
 
 function updateBadge() {
@@ -174,6 +194,7 @@ function renderQuestionCard(item, { wrongMode = false } = {}) {
   const saved = current.answers?.[item.id];
   const selected = answerValues(item, saved);
   const isWrong = Boolean(current.wrong?.[item.id]);
+  const starred = isStarred(item.id);
   const choices = item.type === "fill"
     ? `<input class="answer-input" name="answer" inputmode="numeric" placeholder="填写答案" value="${escapeHtml(selected[0] || "")}">`
     : `<div class="options">${(item.options || []).map((option) => {
@@ -205,6 +226,7 @@ function renderQuestionCard(item, { wrongMode = false } = {}) {
         <button class="button primary" type="submit">${saved ? "重新判分" : "提交答案"}</button>
         <button class="button ghost" type="button" data-action="redo" ${saved ? "" : "hidden"}>重做本题</button>
         <button class="button ghost ${isWrong ? "danger" : ""}" type="button" data-action="wrong">${isWrong ? "移出错题" : "加入错题"}</button>
+        <button class="button ghost" type="button" data-action="star" aria-pressed="${starred}">${favoriteLabel(starred)}</button>
       </div>
       <div class="feedback-slot">${feedback}</div>
     </form>
@@ -230,7 +252,10 @@ function bindQuestionCards(root, rerender) {
       const correct = isAnswerCorrect(item, answer);
       const inWrongPage = card.dataset.wrongMode === "true";
       setAnswer(item.id, answer, correct);
-      if (!correct) markWrong(item.id);
+      if (!correct) {
+        markWrong(item.id);
+        autoStarQuestion(item.id);
+      }
       else if (!inWrongPage) clearWrong(item.id);
 
       form.querySelector(".feedback-slot").innerHTML = feedbackHtml(item, answer, correct);
@@ -249,6 +274,12 @@ function bindQuestionCards(root, rerender) {
         tag.className = `tag ${nowWrong ? "bad" : correct ? "ok" : ""}`;
         tag.textContent = nowWrong ? "错题" : correct ? "已对" : "未做";
       }
+      const starButton = card.querySelector("[data-action='star']");
+      if (starButton) {
+        const nowStarred = isStarred(item.id);
+        starButton.setAttribute("aria-pressed", String(nowStarred));
+        starButton.textContent = favoriteLabel(nowStarred);
+      }
       updateBadge();
     });
   });
@@ -258,6 +289,14 @@ function bindQuestionCards(root, rerender) {
       const id = button.closest("[data-question]").dataset.question;
       if (state().wrong?.[id]) clearWrong(id);
       else markWrong(id);
+      if (rerender) rerender();
+      else route();
+    });
+  });
+
+  root.querySelectorAll("[data-action='star']").forEach((button) => {
+    button.addEventListener("click", () => {
+      toggleStar(button.closest("[data-question]").dataset.question);
       if (rerender) rerender();
       else route();
     });
@@ -381,6 +420,47 @@ function reshuffleLanguages() {
   classifyView.randomOrder = ids;
 }
 
+function renderClassifyCard(item, { wrongMode = false } = {}) {
+  const current = state();
+  const saved = current.classifyAnswers?.[item.id];
+  const correct = saved?.correct;
+  const starred = isClassifyStarred(item.id);
+  return `<article class="classify-card card" data-language="${escapeHtml(item.id)}">
+    <div class="question-meta"><span>${escapeHtml(item.id)}</span><span>${escapeHtml(item.source)}</span>${saved ? `<span class="tag ${correct ? "ok" : "bad"}">${correct ? (wrongMode ? "本次答对" : "正确") : (wrongMode ? "仍需复盘" : "答错了")}</span>` : ""}</div>
+    <div class="language-text">${rich(item.language)}</div>
+    <div class="category-buttons">${CLASSIFY_CATEGORIES.map((category) => `<button class="button category-button ${saved?.answer === category ? "selected" : ""}" type="button" data-classify-answer="${escapeHtml(category)}">${escapeHtml(category)}</button>`).join("")}</div>
+    ${saved ? `<div class="answer-box ${correct ? "ok" : "bad"}"><strong>${correct ? (wrongMode ? "判断正确，可移出错题本" : "判断正确") : `正确类别：${escapeHtml(item.category)}`}</strong><div>${rich(item.reason)}</div><div class="faint">陷阱：${rich(item.trap)}</div></div>` : ""}
+    <div class="card-actions">
+      <button class="button ghost" type="button" data-action="classify-star" aria-pressed="${starred}">${favoriteLabel(starred)}</button>
+      ${wrongMode ? `<button class="button ghost danger" type="button" data-remove-classify-wrong>移出错题本</button>` : ""}
+    </div>
+  </article>`;
+}
+
+function bindClassifyCards(root, rerender) {
+  root.querySelectorAll("[data-classify-answer]").forEach((button) => button.addEventListener("click", () => {
+    const item = DATA.classify.languages.find((entry) => entry.id === button.closest("[data-language]").dataset.language);
+    const answer = button.dataset.classifyAnswer;
+    const correct = answer === item.category;
+    setClassifyAnswer(item.id, answer, correct);
+    if (correct) clearClassifyWrong(item.id);
+    else {
+      markClassifyWrong(item.id);
+      autoStarClassify(item.id);
+    }
+    rerender();
+    updateBadge();
+  }));
+  root.querySelectorAll("[data-action='classify-star']").forEach((button) => button.addEventListener("click", () => {
+    toggleClassifyStar(button.closest("[data-language]").dataset.language);
+    rerender();
+  }));
+  root.querySelectorAll("[data-remove-classify-wrong]").forEach((button) => button.addEventListener("click", () => {
+    clearClassifyWrong(button.closest("[data-language]").dataset.language);
+    rerender();
+  }));
+}
+
 function renderLanguagePractice() {
   const current = state();
   let items = DATA.classify.languages.filter((item) => {
@@ -395,34 +475,14 @@ function renderLanguagePractice() {
     items = [...items].sort((a, b) => (orderMap.get(a.id) ?? 0) - (orderMap.get(b.id) ?? 0));
   }
   const visible = Math.min(classifyView.languageVisible, items.length);
-  const list = items.slice(0, visible).map((item) => {
-    const saved = current.classifyAnswers?.[item.id];
-    const correct = saved?.correct;
-    return `<article class="classify-card card" data-language="${escapeHtml(item.id)}">
-      <div class="question-meta"><span>${escapeHtml(item.id)}</span><span>${escapeHtml(item.source)}</span>${saved ? `<span class="tag ${correct ? "ok" : "bad"}">${correct ? "正确" : "答错了"}</span>` : ""}</div>
-      <div class="language-text">${rich(item.language)}</div>
-      <div class="category-buttons">${CLASSIFY_CATEGORIES.map((category) => `<button class="button category-button ${saved?.answer === category ? "selected" : ""}" type="button" data-category="${escapeHtml(category)}">${escapeHtml(category)}</button>`).join("")}</div>
-      ${saved ? `<div class="answer-box ${correct ? "ok" : "bad"}"><strong>${correct ? "判断正确" : `正确类别：${escapeHtml(item.category)}`}</strong><div>${rich(item.reason)}</div><div class="faint">陷阱：${rich(item.trap)}</div></div>` : ""}
-    </article>`;
-  }).join("");
+  const list = items.slice(0, visible).map((item) => renderClassifyCard(item)).join("");
   document.querySelector("#language-summary").textContent = `当前显示 ${visible} / 共 ${items.length} 题`;
   document.querySelector("#language-list").innerHTML = list || `<div class="empty card">没有匹配题目</div>`;
   document.querySelector("#language-actions").innerHTML = items.length > visible
     ? `<button class="button" data-language-more>加载更多</button><button class="button ghost" data-language-all>显示全部</button>`
     : visible > 10 ? `<button class="button ghost" data-language-less>收起到每页 10 题</button>` : "";
 
-  document.querySelector("#language-list").querySelectorAll("[data-category]").forEach((button) => {
-    button.addEventListener("click", () => {
-      const item = DATA.classify.languages.find((entry) => entry.id === button.closest("[data-language]").dataset.language);
-      const answer = button.dataset.category;
-      const correct = answer === item.category;
-      setClassifyAnswer(item.id, answer, correct);
-      if (correct) clearClassifyWrong(item.id);
-      else markClassifyWrong(item.id);
-      renderLanguagePractice();
-      updateBadge();
-    });
-  });
+  bindClassifyCards(document.querySelector("#language-list"), renderLanguagePractice);
 }
 
 function renderLanguageTable() {
@@ -613,13 +673,14 @@ function pageCards() {
     <div class="toolbar"><select id="card-kind" aria-label="卡片类型"><option value="all">全部 18 张</option><option value="theorem">原书必考定理 8</option><option value="mechanism">模拟机制 2</option><option value="reduction">高频归约 8</option></select><select id="card-assessment" aria-label="自评状态"><option value="all">全部自评</option><option value="unrated">未评</option><option value="mastered">已掌握</option><option value="fuzzy">模糊</option><option value="retry">需再练</option></select></div>
     <div class="cards-column">${filtered.map((card) => {
       const assessment = current.assessments?.[card.id];
+      const starred = isCardStarred(card.id);
       return `<article class="proof-card card" data-card="${escapeHtml(card.id)}">
         <div class="question-meta"><span class="tag">${escapeHtml(KIND_LABELS[card.kind] || card.kind)}</span><span>${escapeHtml(card.priority)}</span>${card.pdfPage ? `<span>PDF p.${escapeHtml(card.pdfPage)}</span>` : ""}</div>
         <h2>${escapeHtml(card.title)}</h2>
         <p class="prompt">${rich(card.prompt)}</p>
         ${renderCardDetails(card)}
         <div class="card-source">${escapeHtml(card.source)}${card.pdfPage ? ` · 60 页分类题集 p.${escapeHtml(card.pdfPage)}` : ""}</div>
-        <div class="card-actions assessment-actions">${["mastered", "fuzzy", "retry"].map((status) => `<button class="button ${assessment === status ? "primary" : ""}" type="button" data-assess="${status}">${status === "mastered" ? "已掌握" : status === "fuzzy" ? "模糊" : "需再练"}</button>`).join("")}</div>
+        <div class="card-actions assessment-actions"><button class="button ghost" type="button" data-action="card-star" aria-pressed="${starred}">${favoriteLabel(starred)}</button>${["mastered", "fuzzy", "retry"].map((status) => `<button class="button ${assessment === status ? "primary" : ""}" type="button" data-assess="${status}">${status === "mastered" ? "已掌握" : status === "fuzzy" ? "模糊" : "需再练"}</button>`).join("")}</div>
       </article>`;
     }).join("") || `<div class="empty card">没有匹配证明卡</div>`}</div></div>`;
 
@@ -634,9 +695,16 @@ function pageCards() {
     pageCards();
   });
   app.querySelectorAll("[data-assess]").forEach((button) => button.addEventListener("click", () => {
-    setSelfAssessment(button.closest("[data-card]").dataset.card, button.dataset.assess);
+    const id = button.closest("[data-card]").dataset.card;
+    const status = button.dataset.assess;
+    setSelfAssessment(id, status);
+    if (isNeedsReviewCardStatus(status)) autoStarCard(id);
     pageCards();
     updateBadge();
+  }));
+  app.querySelectorAll("[data-action='card-star']").forEach((button) => button.addEventListener("click", () => {
+    toggleCardStar(button.closest("[data-card]").dataset.card);
+    pageCards();
   }));
 }
 
@@ -763,7 +831,10 @@ function submitExam() {
     const correct = isAnswerCorrect(item, answer);
     setAnswer(item.id, answer, correct);
     if (correct) clearWrong(item.id);
-    else markWrong(item.id);
+    else {
+      markWrong(item.id);
+      autoStarQuestion(item.id);
+    }
   });
   examState.submitted = true;
   examState.summary = computeExamSummary(examState.items, examState.answers);
@@ -877,29 +948,10 @@ function renderWrongClassify() {
   const ids = new Set(Object.keys(current.classifyWrong || {}));
   const items = DATA.classify.languages.filter((item) => ids.has(item.id));
   const host = document.querySelector("#wrong-content");
-  host.innerHTML = items.length ? items.map((item) => {
-    const saved = current.classifyAnswers?.[item.id];
-    const correct = saved?.correct;
-    return `<article class="classify-card card" data-language="${escapeHtml(item.id)}">
-      <div class="question-meta"><span>${escapeHtml(item.id)}</span><span>${escapeHtml(item.source)}</span>${saved ? `<span class="tag ${correct ? "ok" : "bad"}">${correct ? "本次答对" : "仍需复盘"}</span>` : ""}</div>
-      <div class="language-text">${rich(item.language)}</div>
-      <div class="category-buttons">${CLASSIFY_CATEGORIES.map((category) => `<button class="button category-button ${saved?.answer === category ? "selected" : ""}" type="button" data-wrong-category="${escapeHtml(category)}">${escapeHtml(category)}</button>`).join("")}</div>
-      ${saved ? `<div class="answer-box ${correct ? "ok" : "bad"}"><strong>${correct ? "判断正确，可移出错题本" : `正确类别：${escapeHtml(item.category)}`}</strong><div>${rich(item.reason)}</div><div class="faint">陷阱：${rich(item.trap)}</div></div>` : ""}
-      <div class="card-actions"><button class="button ghost danger" type="button" data-remove-classify-wrong>移出错题本</button></div>
-    </article>`;
-  }).join("") : `<div class="empty card">当前没有分类错题。</div>`;
-
-  host.querySelectorAll("[data-wrong-category]").forEach((button) => button.addEventListener("click", () => {
-    const item = DATA.classify.languages.find((entry) => entry.id === button.closest("[data-language]").dataset.language);
-    const correct = button.dataset.wrongCategory === item.category;
-    setClassifyAnswer(item.id, button.dataset.wrongCategory, correct);
-    renderWrong();
-    updateBadge();
-  }));
-  host.querySelectorAll("[data-remove-classify-wrong]").forEach((button) => button.addEventListener("click", () => {
-    clearClassifyWrong(button.closest("[data-language]").dataset.language);
-    renderWrong();
-  }));
+  host.innerHTML = items.length
+    ? items.map((item) => renderClassifyCard(item, { wrongMode: true })).join("")
+    : `<div class="empty card">当前没有分类错题。</div>`;
+  bindClassifyCards(host, renderWrong);
 }
 
 function renderWrongCards() {
@@ -908,12 +960,13 @@ function renderWrongCards() {
   const host = document.querySelector("#wrong-content");
   host.innerHTML = items.length ? `<div class="cards-column">${items.map((card) => {
     const status = current.assessments?.[card.id];
+    const starred = isCardStarred(card.id);
     return `<article class="proof-card card" data-card="${escapeHtml(card.id)}">
       <div class="question-meta"><span class="tag">${escapeHtml(KIND_LABELS[card.kind] || card.kind)}</span><span class="tag bad">${status === "retry" ? "需再练" : "模糊"}</span><span>${escapeHtml(card.priority)}</span></div>
       <h2>${escapeHtml(card.title)}</h2>
       <p class="prompt">${rich(card.prompt)}</p>
       ${renderCardDetails(card, "展开复习骨架与采分点")}
-      <div class="card-actions"><button class="button primary" type="button" data-master-card>标记已掌握并移出</button></div>
+      <div class="card-actions"><button class="button ghost" type="button" data-action="card-star" aria-pressed="${starred}">${favoriteLabel(starred)}</button><button class="button primary" type="button" data-master-card>标记已掌握并移出</button></div>
     </article>`;
   }).join("")}</div>` : `<div class="empty card">当前没有薄弱证明卡。</div>`;
 
@@ -922,6 +975,57 @@ function renderWrongCards() {
     renderWrong();
     updateBadge();
   }));
+  host.querySelectorAll("[data-action='card-star']").forEach((button) => button.addEventListener("click", () => {
+    toggleCardStar(button.closest("[data-card]").dataset.card);
+    renderWrong();
+  }));
+}
+
+function renderFavorites() {
+  const current = state();
+  const objective = DATA.objective.questions.filter((item) => isStarred(item.id));
+  const classify = DATA.classify.languages.filter((item) => isClassifyStarred(item.id));
+  const cards = DATA.cards.cards.filter((card) => isCardStarred(card.id));
+  const host = document.querySelector("#wrong-content");
+  host.innerHTML = `
+    <section class="favorites-section">
+      <div class="split"><h2>客观题收藏 <span class="muted">${objective.length}</span></h2></div>
+      <div class="favorites-objective">${objective.map((item) => renderQuestionCard(item)).join("") || `<div class="empty card">暂无客观题收藏。</div>`}</div>
+    </section>
+    <section class="favorites-section">
+      <div class="split"><h2>分类题收藏 <span class="muted">${classify.length}</span></h2></div>
+      <div class="favorites-classify">${classify.map((item) => renderClassifyCard(item)).join("") || `<div class="empty card">暂无分类题收藏。</div>`}</div>
+    </section>
+    <section class="favorites-section">
+      <div class="split"><h2>证明卡收藏 <span class="muted">${cards.length}</span></h2></div>
+      <div class="cards-column">${cards.map((card) => {
+        const assessment = current.assessments?.[card.id];
+        return `<article class="proof-card card" data-card="${escapeHtml(card.id)}">
+          <div class="question-meta"><span class="tag">${escapeHtml(KIND_LABELS[card.kind] || card.kind)}</span><span>${escapeHtml(card.priority)}</span>${assessment ? `<span class="tag ${assessment === "mastered" ? "ok" : "bad"}">${assessment === "mastered" ? "已掌握" : assessment === "retry" ? "需再练" : "模糊"}</span>` : ""}</div>
+          <h2>${escapeHtml(card.title)}</h2>
+          <p class="prompt">${rich(card.prompt)}</p>
+          ${renderCardDetails(card, "展开复习骨架与采分点")}
+          <div class="card-source">${escapeHtml(card.source)}${card.pdfPage ? ` · 60 页分类题集 p.${escapeHtml(card.pdfPage)}` : ""}</div>
+          <div class="card-actions assessment-actions"><button class="button ghost" type="button" data-action="card-star" aria-pressed="true">${favoriteLabel(true)}</button>${["mastered", "fuzzy", "retry"].map((status) => `<button class="button ${assessment === status ? "primary" : ""}" type="button" data-favorite-assess="${status}">${status === "mastered" ? "已掌握" : status === "fuzzy" ? "模糊" : "需再练"}</button>`).join("")}</div>
+        </article>`;
+      }).join("") || `<div class="empty card">暂无证明卡收藏。</div>`}</div>
+    </section>`;
+
+  bindQuestionCards(host.querySelector(".favorites-objective"), renderFavorites);
+  bindLightbox(host);
+  bindClassifyCards(host.querySelector(".favorites-classify"), renderFavorites);
+  host.querySelectorAll("[data-favorite-assess]").forEach((button) => button.addEventListener("click", () => {
+    const id = button.closest("[data-card]").dataset.card;
+    const status = button.dataset.favoriteAssess;
+    setSelfAssessment(id, status);
+    if (isNeedsReviewCardStatus(status)) autoStarCard(id);
+    renderFavorites();
+    updateBadge();
+  }));
+  host.querySelectorAll("[data-action='card-star']").forEach((button) => button.addEventListener("click", () => {
+    toggleCardStar(button.closest("[data-card]").dataset.card);
+    renderFavorites();
+  }));
 }
 
 function renderWrong() {
@@ -929,8 +1033,11 @@ function renderWrong() {
   const objectiveCount = Object.keys(current.wrong || {}).length;
   const classifyCount = Object.keys(current.classifyWrong || {}).length;
   const cardCount = DATA.cards.cards.filter((card) => ["fuzzy", "retry"].includes(current.assessments?.[card.id])).length;
-  app.innerHTML = `<section class="hero compact-hero"><div><h1>错题与薄弱卡</h1><p>集中重做错题与薄弱证明卡，支持本地进度 JSON 备份迁移。</p></div><div class="card-actions"><button class="button" type="button" data-export>导出 JSON</button><label class="button">导入 JSON<input type="file" accept="application/json" data-import hidden></label><button class="button danger" type="button" data-reset>清空本地进度</button></div></section>
-    <div class="wrong-tabs"><button class="${wrongView.section === "objective" ? "active" : ""}" data-wrong-section="objective">客观错题 <b>${objectiveCount}</b></button><button class="${wrongView.section === "classify" ? "active" : ""}" data-wrong-section="classify">分类错题 <b>${classifyCount}</b></button><button class="${wrongView.section === "cards" ? "active" : ""}" data-wrong-section="cards">薄弱证明卡 <b>${cardCount}</b></button></div>
+  const countTrue = (map) => Object.values(map || {}).filter((value) => value === true).length;
+  const favoriteCount = countTrue(current.stars) + countTrue(current.classifyStars) + countTrue(current.cardStars);
+  app.innerHTML = `<section class="hero compact-hero"><div><h1>错题与收藏</h1><p>集中重做错题与收藏内容，支持本地进度 JSON 备份迁移。</p></div><div class="card-actions"><button class="button" type="button" data-export>导出 JSON</button><label class="button">导入 JSON<input type="file" accept="application/json" data-import hidden></label><button class="button danger" type="button" data-reset>清空本地进度</button></div></section>
+    <div class="toolbar"><label class="switch"><input id="auto-star-wrong" type="checkbox" ${getAutoStarWrong() ? "checked" : ""}>做错自动收藏</label></div>
+    <div class="wrong-tabs"><button class="${wrongView.section === "objective" ? "active" : ""}" data-wrong-section="objective">客观错题 <b>${objectiveCount}</b></button><button class="${wrongView.section === "classify" ? "active" : ""}" data-wrong-section="classify">分类错题 <b>${classifyCount}</b></button><button class="${wrongView.section === "cards" ? "active" : ""}" data-wrong-section="cards">薄弱证明卡 <b>${cardCount}</b></button><button class="${wrongView.section === "favorites" ? "active" : ""}" data-wrong-section="favorites">我的收藏 <b>${favoriteCount}</b></button></div>
     <div id="wrong-content"></div>`;
   app.querySelectorAll("[data-wrong-section]").forEach((button) => button.addEventListener("click", () => {
     wrongView.section = button.dataset.wrongSection;
@@ -967,9 +1074,13 @@ function renderWrong() {
     renderWrong();
     updateBadge();
   });
+  document.querySelector("#auto-star-wrong").addEventListener("change", (event) => {
+    setAutoStarWrong(event.target.checked);
+  });
   if (wrongView.section === "objective") renderWrongObjective();
   if (wrongView.section === "classify") renderWrongClassify();
   if (wrongView.section === "cards") renderWrongCards();
+  if (wrongView.section === "favorites") renderFavorites();
 }
 
 function route() {

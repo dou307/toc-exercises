@@ -1,21 +1,35 @@
 const KEY = "toc-exercises:v1";
-const DEFAULT_STATE = {
+export const DEFAULT_STATE = {
   answers: {},
   wrong: {},
   classifyAnswers: {},
   classifyWrong: {},
   assessments: {},
   closureStats: {},
+  stars: {},
+  classifyStars: {},
+  cardStars: {},
+  prefs: { autoStarWrong: true },
 };
+
+const MAP_KEYS = ["answers", "wrong", "classifyAnswers", "classifyWrong", "assessments", "closureStats", "stars", "classifyStars", "cardStars"];
+
+function normalizeMap(value) {
+  return value && typeof value === "object" && !Array.isArray(value) ? value : {};
+}
 
 function normalizeState(value) {
   const input = value && typeof value === "object" && !Array.isArray(value) ? value : {};
   return {
     ...input,
-    ...Object.fromEntries(Object.keys(DEFAULT_STATE).map((key) => [
+    ...Object.fromEntries(MAP_KEYS.map((key) => [
       key,
-      input[key] && typeof input[key] === "object" && !Array.isArray(input[key]) ? input[key] : {},
+      normalizeMap(input[key]),
     ])),
+    prefs: {
+      ...normalizeMap(input.prefs),
+      autoStarWrong: input.prefs?.autoStarWrong !== false,
+    },
   };
 }
 
@@ -95,6 +109,87 @@ export function markClassifyWrong(id) {
 
 export function clearClassifyWrong(id) {
   update((state) => { delete state.classifyWrong[id]; });
+}
+
+function setStar(field, id, starred) {
+  const key = String(id ?? "").trim();
+  if (!key) return getState();
+  return update((state) => {
+    state[field][key] = Boolean(starred);
+  });
+}
+
+function autoStarIn(field, id) {
+  const key = String(id ?? "").trim();
+  if (!key) return getState();
+  return update((state) => {
+    if (state.prefs?.autoStarWrong === false) return;
+    if (Object.hasOwn(state[field], key)) return;
+    state[field][key] = true;
+  });
+}
+
+function isStarredIn(field, id) {
+  const key = String(id ?? "").trim();
+  return Boolean(key && getState()[field]?.[key] === true);
+}
+
+export function isStarred(id) {
+  return isStarredIn("stars", id);
+}
+
+export function toggleStar(id) {
+  return setStar("stars", id, !isStarred(id));
+}
+
+export function starQuestion(id) {
+  return setStar("stars", id, true);
+}
+
+export function autoStarQuestion(id) {
+  return autoStarIn("stars", id);
+}
+
+export function isClassifyStarred(id) {
+  return isStarredIn("classifyStars", id);
+}
+
+export function toggleClassifyStar(id) {
+  return setStar("classifyStars", id, !isClassifyStarred(id));
+}
+
+export function starClassify(id) {
+  return setStar("classifyStars", id, true);
+}
+
+export function autoStarClassify(id) {
+  return autoStarIn("classifyStars", id);
+}
+
+export function isCardStarred(id) {
+  return isStarredIn("cardStars", id);
+}
+
+export function toggleCardStar(id) {
+  return setStar("cardStars", id, !isCardStarred(id));
+}
+
+export function starCard(id) {
+  return setStar("cardStars", id, true);
+}
+
+export function autoStarCard(id) {
+  return autoStarIn("cardStars", id);
+}
+
+export function getAutoStarWrong() {
+  return getState().prefs?.autoStarWrong !== false;
+}
+
+export function setAutoStarWrong(enabled) {
+  return update((state) => {
+    state.prefs.autoStarWrong = Boolean(enabled);
+  });
 }
 
 export function setSelfAssessment(id, status) {
