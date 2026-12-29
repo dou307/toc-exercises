@@ -1,6 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { computeExamSummary, isAnswerCorrect, pickExamQuestions, scoreExam } from "../app/js/engine.js";
+import {
+  computeExamSummary,
+  computeTierProgress,
+  isAnswerCorrect,
+  isCoreObjectiveQuestion,
+  pickExamQuestions,
+  resolveRoute,
+  scoreExam,
+} from "../app/js/engine.js";
 import { formatRichText } from "../app/js/math.js";
 import {
   autoStarCard,
@@ -14,8 +22,12 @@ import {
   isStarred,
   markClassifyWrong,
   markWrong,
+  recordClosureResult,
+  recordExamResult,
   resetState,
+  setAnswer,
   setAutoStarWrong,
+  setClassifyAnswer,
   starCard,
   starClassify,
   starQuestion,
@@ -194,6 +206,103 @@ test("旧版 JSON 备份导入后平稳补齐收藏字段与自动收藏偏好",
   assert.deepEqual(current.stars, {});
   assert.deepEqual(current.classifyStars, {});
   assert.deepEqual(current.cardStars, {});
+  assert.deepEqual(current.examStats, { attempts: 0, bestScore: 0, lastScore: null, lastTotal: 20, lastAt: null });
   assert.equal(current.prefs.autoStarWrong, true);
   assert.deepEqual(current.answers["q-old"], { answer: "A", correct: true });
+});
+
+test("核心真题判定精确区分 21–26 期末与本季小测（83 题）及 17–20 早期卷（24 题）", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const objective = JSON.parse(await readFile(new URL("../data/objective-bank.json", import.meta.url), "utf8"));
+  const core = objective.questions.filter((item) => isCoreObjectiveQuestion(item));
+  const early = objective.questions.filter((item) => !isCoreObjectiveQuestion(item));
+  assert.equal(core.length, 83);
+  assert.equal(early.length, 24);
+  assert.ok(early.every((item) => /^exam(?:17|19|20)-/.test(item.id)));
+  assert.equal(isCoreObjectiveQuestion({ id: "zq26-l16-01" }), true);
+  assert.equal(isCoreObjectiveQuestion({ id: "exam20-01" }), false);
+  assert.equal(isCoreObjectiveQuestion(null), false);
+});
+
+test("模考成绩统计记录历史最高分与最近一次结果", () => {
+  recordExamResult(14, 20);
+  recordExamResult(18, 20);
+  recordExamResult(15, 20);
+  const stats = getState().examStats;
+  assert.equal(stats.attempts, 3);
+  assert.equal(stats.bestScore, 18);
+  assert.equal(stats.lastScore, 15);
+  assert.equal(stats.lastTotal, 20);
+  assert.equal(typeof stats.lastAt, "number");
+});
+
+test("双梯队实时进度汇总准确计算第一、二梯队掌握率与各模块指标", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const [objective, classify, cards] = await Promise.all([
+    readFile(new URL("../data/objective-bank.json", import.meta.url), "utf8").then(JSON.parse),
+    readFile(new URL("../data/classify-bank.json", import.meta.url), "utf8").then(JSON.parse),
+    readFile(new URL("../data/proof-cards.json", import.meta.url), "utf8").then(JSON.parse),
+  ]);
+  const data = { objective, classify, cards };
+
+  const empty = computeTierProgress(data, getState());
+  assert.equal(empty.objective.total, 107);
+  assert.equal(empty.objective.coreTotal, 83);
+  assert.equal(empty.tier1.total, 165);
+  assert.equal(empty.tier1.mastered, 0);
+  assert.equal(empty.closure.total, 48);
+  assert.equal(empty.closure.accuracyPct, null);
+  assert.equal(empty.tier2.pct, 0);
+
+  const coreId = objective.questions.find((item) => isCoreObjectiveQuestion(item)).id;
+  const earlyId = objective.questions.find((item) => !isCoreObjectiveQuestion(item)).id;
+  setAnswer(coreId, "A", true);
+  setAnswer(earlyId, "T", true);
+  setClassifyAnswer(classify.languages[0].id, classify.languages[0].category, true);
+  setClassifyAnswer(classify.languages[1].id, "Regular", false);
+  setSelfAssessment(cards.cards[0].id, "mastered");
+  setSelfAssessment(cards.cards[1].id, "fuzzy");
+  const firstOp = Object.keys(classify.closureMatrix)[0];
+  recordClosureResult(firstOp, "Regular", true);
+  recordClosureResult(firstOp, "CFL", false);
+  recordClosureResult("NonExistentOp", "Regular", true);
+  recordExamResult(16, 20);
+
+  const progress = computeTierProgress(data, getState());
+  assert.equal(progress.objective.mastered, 2);
+  assert.equal(progress.objective.coreMastered, 1);
+  assert.equal(progress.classify.mastered, 1);
+  assert.equal(progress.classify.answered, 2);
+  assert.equal(progress.cards.mastered, 1);
+  assert.equal(progress.cards.weak, 1);
+  assert.equal(progress.tier1.mastered, 4);
+  assert.equal(progress.tier1.pct, Math.round((4 / 165) * 100));
+  assert.equal(progress.closure.mastered, 1);
+  assert.equal(progress.closure.practiced, 2);
+  assert.equal(progress.closure.accuracyPct, 50);
+  assert.equal(progress.exam.bestScore, 16);
+  assert.equal(progress.exam.pct, 80);
+  assert.equal(progress.tier2.pct, Math.round((Math.round((1 / 48) * 100) + 80) / 2));
+});
+
+test("路由解析正确复位默认子视图并回退未知路径到首页", () => {
+  assert.deepEqual(resolveRoute(""), { page: "home", sub: null });
+  assert.deepEqual(resolveRoute("#/"), { page: "home", sub: null });
+  assert.deepEqual(resolveRoute("#/home"), { page: "home", sub: null });
+  assert.deepEqual(resolveRoute("#/bank"), { page: "bank", sub: "core" });
+  assert.deepEqual(resolveRoute("#/bank/core"), { page: "bank", sub: "core" });
+  assert.deepEqual(resolveRoute("#/bank/all"), { page: "bank", sub: "all" });
+  assert.deepEqual(resolveRoute("#/classify"), { page: "classify", sub: "languages" });
+  assert.deepEqual(resolveRoute("#/classify/languages"), { page: "classify", sub: "languages" });
+  assert.deepEqual(resolveRoute("#/classify/closure"), { page: "classify", sub: "closure" });
+  assert.deepEqual(resolveRoute("#/cards"), { page: "cards", sub: null });
+  assert.deepEqual(resolveRoute("#/exam"), { page: "exam", sub: null });
+  assert.deepEqual(resolveRoute("#/wrong"), { page: "wrong", sub: "objective" });
+  assert.deepEqual(resolveRoute("#/wrong/favorites"), { page: "wrong", sub: "favorites" });
+  assert.deepEqual(resolveRoute("#/bank/unknown"), { page: "home", sub: null });
+  assert.deepEqual(resolveRoute("#/classify/other"), { page: "home", sub: null });
+  assert.deepEqual(resolveRoute("#/wrong/other"), { page: "home", sub: null });
+  assert.deepEqual(resolveRoute("#/cards/extra"), { page: "home", sub: null });
+  assert.deepEqual(resolveRoute("#/bank/core/extra"), { page: "home", sub: null });
+  assert.deepEqual(resolveRoute("#/does-not-exist"), { page: "home", sub: null });
 });

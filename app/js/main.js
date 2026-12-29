@@ -17,6 +17,7 @@ import {
   markClassifyWrong,
   markWrong,
   recordClosureResult,
+  recordExamResult,
   resetState,
   setAnswer,
   setAutoStarWrong,
@@ -28,8 +29,11 @@ import {
 } from "./state.js";
 import {
   computeExamSummary,
+  computeTierProgress,
   isAnswerCorrect,
+  isCoreObjectiveQuestion,
   pickExamQuestions,
+  resolveRoute,
 } from "./engine.js";
 
 const app = document.querySelector("#app");
@@ -49,6 +53,7 @@ const EXAM_DURATION_MS = 30 * 60 * 1000;
 const NEEDS_REVIEW_CARD_STATUSES = new Set(["retry", "review", "need-review", "again"]);
 
 const bankView = {
+  scope: "core",
   query: "",
   chapter: "",
   sourceGroup: "",
@@ -335,19 +340,198 @@ function bindLightbox(root = app) {
   });
 }
 
-function pageBank() {
-  const sourceGroups = [...new Set(DATA.objective.questions.map((item) => item.sourceGroup))];
-  app.innerHTML = `<section class="hero compact-hero">
-      <div><h1>真题库</h1><p>按章节与来源筛选，覆盖历年期末与随堂小测客观真题。</p></div>
-      <div class="stats-inline"><span><b>${DATA.objective.questions.length}</b> 客观</span><span><b>${DATA.classify.languages.length}</b> 分类</span><span><b>${DATA.cards.cards.length}</b> 证明卡</span></div>
+function pageHome() {
+  const current = state();
+  const progress = computeTierProgress(DATA, current);
+  const examStatLine = progress.exam.attempts > 0
+    ? `最高 ${progress.exam.bestScore}/${progress.exam.target} · 已考 ${progress.exam.attempts} 次（最近 ${progress.exam.lastScore}/${progress.exam.lastTotal}）`
+    : `待开考 · ${progress.exam.target} 题 / 30 分钟`;
+  const closureStatLine = progress.closure.accuracyPct !== null
+    ? `已通关 ${progress.closure.mastered}/${progress.closure.total} 格 · 累计正确率 ${progress.closure.accuracyPct}%`
+    : `已通关 0/${progress.closure.total} 格 · 暂无记录`;
+
+  app.innerHTML = `<section class="overview-head">
+      <div>
+        <h1>计算理论备考总览</h1>
+        <p>先完成第一梯队必刷闭环，再用第二梯队做封闭性强化与限时模考压测。</p>
+      </div>
     </section>
+
+    <section class="tier-panel tier-primary" aria-labelledby="tier1-title">
+      <div class="tier-head">
+        <div class="tier-title-wrap">
+          <div class="tier-title-row">
+            <span class="tier-pill tier-pill-primary">第一梯队</span>
+            <h2 id="tier1-title">必刷核心闭环</h2>
+          </div>
+          <p class="tier-sub">直击统考核心分值：历年客观真题、语言五档辨析与原书高分证明/归约骨架</p>
+        </div>
+        <div class="tier-progress-meta">
+          <strong>${progress.tier1.mastered} / ${progress.tier1.total} 已掌握（${progress.tier1.pct}%）</strong>
+          <span>客观 ${progress.objective.mastered}/${progress.objective.total} · 分类 ${progress.classify.mastered}/${progress.classify.total} · 证明卡 ${progress.cards.mastered}/${progress.cards.total}</span>
+        </div>
+      </div>
+      <div class="tier-progress-track" role="progressbar" aria-label="第一梯队掌握进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress.tier1.pct}">
+        <div class="tier-progress-fill" style="width:${progress.tier1.pct}%"></div>
+      </div>
+      <div class="tier-grid tier-grid-3">
+        <article class="tier-card">
+          <div>
+            <div class="tier-card-top">
+              <h3>客观真题核心</h3>
+              <span class="tier-card-count">${progress.objective.total} 题</span>
+            </div>
+            <p class="tier-card-desc">覆盖 21–26 历年期末与本季小测核心 ${progress.objective.coreTotal} 题（含 16 题原图），另含 17–20 早期卷 ${progress.objective.total - progress.objective.coreTotal} 题。</p>
+          </div>
+          <div>
+            <div class="tier-card-stat">
+              <span>总掌握 ${progress.objective.mastered}/${progress.objective.total}</span>
+              <span>核心 ${progress.objective.coreMastered}/${progress.objective.coreTotal}</span>
+            </div>
+            <div class="mini-progress-track"><div class="mini-progress-fill" style="width:${progress.objective.pct}%"></div></div>
+            <div class="tier-card-actions">
+              <a class="button primary" href="#/bank/core">刷核心 ${progress.objective.coreTotal} 题</a>
+              <a class="button ghost" href="#/bank/all">全部 ${progress.objective.total} 题</a>
+            </div>
+          </div>
+        </article>
+
+        <article class="tier-card">
+          <div>
+            <div class="tier-card-top">
+              <h3>语言分类必考辨析</h3>
+              <span class="tier-card-count">${progress.classify.total} 题</span>
+            </div>
+            <p class="tier-card-desc">专练 Regular / CFL / Recursive / RE / non-RE 五档速判与高频反例陷阱。</p>
+          </div>
+          <div>
+            <div class="tier-card-stat">
+              <span>已掌握 ${progress.classify.mastered}/${progress.classify.total}</span>
+              <span>已作答 ${progress.classify.answered} 题</span>
+            </div>
+            <div class="mini-progress-track"><div class="mini-progress-fill" style="width:${progress.classify.pct}%"></div></div>
+            <div class="tier-card-actions">
+              <a class="button primary" href="#/classify/languages">进入语言速判</a>
+            </div>
+          </div>
+        </article>
+
+        <article class="tier-card">
+          <div>
+            <div class="tier-card-top">
+              <h3>英文高分证明卡</h3>
+              <span class="tier-card-count">${progress.cards.total} 张</span>
+            </div>
+            <p class="tier-card-desc">8 个必考原书定理证明 + 2 个三带模拟机制 + 8 道 Ch5 归约五要素，遮答案默写。</p>
+          </div>
+          <div>
+            <div class="tier-card-stat">
+              <span>已掌握 ${progress.cards.mastered}/${progress.cards.total}</span>
+              <span>${progress.cards.weak ? `待巩固 ${progress.cards.weak} 张` : "支持三态自评"}</span>
+            </div>
+            <div class="mini-progress-track"><div class="mini-progress-fill" style="width:${progress.cards.pct}%"></div></div>
+            <div class="tier-card-actions">
+              <a class="button primary" href="#/cards">背写证明卡</a>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="tier-panel tier-secondary" aria-labelledby="tier2-title">
+      <div class="tier-head">
+        <div class="tier-title-wrap">
+          <div class="tier-title-row">
+            <span class="tier-pill tier-pill-secondary">第二梯队</span>
+            <h2 id="tier2-title">拓展加练与限时模考</h2>
+          </div>
+          <p class="tier-sub">核心闭环过完后按需加练：封闭性矩阵盲测与 20 题全真倒计时压测</p>
+        </div>
+        <div class="tier-progress-meta">
+          <strong>综合训练 ${progress.tier2.pct}%</strong>
+          <span>封闭性 ${progress.closure.mastered}/${progress.closure.total} 格 · 模考最高 ${progress.exam.bestScore}/${progress.exam.target}</span>
+        </div>
+      </div>
+      <div class="tier-progress-track" role="progressbar" aria-label="第二梯队训练进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress.tier2.pct}">
+        <div class="tier-progress-fill" style="width:${progress.tier2.pct}%"></div>
+      </div>
+      <div class="tier-grid tier-grid-2">
+        <article class="tier-card">
+          <div>
+            <div class="tier-card-top">
+              <h3>封闭性 3/5/4 性质矩阵专项加练</h3>
+              <span class="tier-card-count">12×4 矩阵</span>
+            </div>
+            <p class="tier-card-desc">随机抽题速测与 48 格盲测核对，逐项巩固 CFL 3 / Recursive 5 / RE 4 规律与反例。</p>
+          </div>
+          <div>
+            <div class="tier-card-stat">
+              <span>${closureStatLine}</span>
+              <span>${progress.closure.pct}%</span>
+            </div>
+            <div class="mini-progress-track"><div class="mini-progress-fill" style="width:${progress.closure.pct}%"></div></div>
+            <div class="tier-card-actions">
+              <a class="button" href="#/classify/closure">进入封闭性加练</a>
+            </div>
+          </div>
+        </article>
+
+        <article class="tier-card">
+          <div>
+            <div class="tier-card-top">
+              <h3>限时仿真模考</h3>
+              <span class="tier-card-count">20 题 / 30 分钟</span>
+            </div>
+            <p class="tier-card-desc">按 Ch1–Ch5 比重分层抽题，倒计时闭卷压测并按章复盘，错题自动收入错题本与收藏。</p>
+          </div>
+          <div>
+            <div class="tier-card-stat">
+              <span>${examStatLine}</span>
+              <span>${progress.exam.pct}%</span>
+            </div>
+            <div class="mini-progress-track"><div class="mini-progress-fill" style="width:${progress.exam.pct}%"></div></div>
+            <div class="tier-card-actions">
+              <a class="button" href="#/exam">进入限时模考</a>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <details class="notice"><summary>勘误红榜与闭卷说明</summary><div>${DATA.objective.errata.map((item) => `<p>${rich(item)}</p>`).join("")}</div></details>`;
+}
+
+function pageBank() {
+  const allQuestions = DATA.objective.questions;
+  const coreQuestions = allQuestions.filter((item) => isCoreObjectiveQuestion(item));
+  const coreCount = coreQuestions.length;
+  const scopedBase = bankView.scope === "core" ? coreQuestions : allQuestions;
+  const sourceGroups = [...new Set(scopedBase.map((item) => item.sourceGroup))];
+  if (bankView.sourceGroup && !sourceGroups.includes(bankView.sourceGroup)) {
+    bankView.sourceGroup = "";
+  }
+  app.innerHTML = `<section class="hero compact-hero">
+      <div>
+        <div class="hero-kicker"><span class="tier-pill tier-pill-primary">第一梯队 · 必刷核心</span></div>
+        <h1>客观真题库</h1>
+        <p>支持一键切换 21–26 核心期末/本季小测与全库 107 题，提交即判分并自动收藏错题。</p>
+      </div>
+      <div class="stats-inline"><span><b>${coreCount}</b> 核心</span><span><b>${allQuestions.length}</b> 全部</span></div>
+    </section>
+    <div class="scope-bar">
+      <div class="segmented" role="group" aria-label="真题范围切换">
+        <button type="button" class="${bankView.scope === "core" ? "active" : ""}" data-bank-scope="core">核心期末与小测（${coreCount} 题）</button>
+        <button type="button" class="${bankView.scope === "all" ? "active" : ""}" data-bank-scope="all">全部真题（${allQuestions.length} 题）</button>
+      </div>
+      <span class="scope-hint">${bankView.scope === "core" ? "已聚焦 21–26 期末/期中真题与本学期顾实/郑乾小测" : "包含 21–26 核心真题、本季小测及 17–20 早期卷"}</span>
+    </div>
     <details class="notice"><summary>勘误红榜与说明</summary><div>${DATA.objective.errata.map((item) => `<p>${rich(item)}</p>`).join("")}</div></details>
     <div class="toolbar bank-toolbar">
       <input id="bank-search" type="search" placeholder="搜索题干、标签或来源" aria-label="搜索题库" value="${escapeHtml(bankView.query)}">
       <select id="bank-chapter" aria-label="章节">${renderSelectOptions(CHAPTERS, bankView.chapter, "全部章节")}</select>
       <select id="bank-source" aria-label="来源">${renderSelectOptions(sourceGroups, bankView.sourceGroup, "全部来源")}</select>
       <select id="bank-type" aria-label="题型"><option value="">全部题型</option>${Object.entries(TYPE_LABELS).map(([key, label]) => `<option value="${key}" ${bankView.type === key ? "selected" : ""}>${label}</option>`).join("")}</select>
-      <select id="bank-status" aria-label="作答状态"><option value="">全部状态</option><option value="unanswered" ${bankView.status === "unanswered" ? "selected" : ""}>未做</option><option value="wrong" ${bankView.status === "wrong" ? "selected" : ""}>已错</option><option value="correct" ${bankView.status === "correct" ? "selected" : ""}>已对</option></select>
+      <select id="bank-status" aria-label="作答状态"><option value="">全部状态</option><option value="unanswered" ${bankView.status === "unanswered" ? "selected" : ""}>未做</option><option value="wrong" ${bankView.status === "wrong" ? "selected" : ""}>已错</option><option value="correct" ${bankView.status === "correct" ? "selected" : ""}>已对</option><option value="starred" ${bankView.status === "starred" ? "selected" : ""}>已收藏</option></select>
     </div>
     <div class="list-summary" id="bank-summary"></div>
     <div id="bank-list"></div>
@@ -361,12 +545,16 @@ function pageBank() {
     bankView.status = document.querySelector("#bank-status").value;
 
     const current = state();
-    const items = DATA.objective.questions.filter((item) => {
+    const scoped = bankView.scope === "core"
+      ? allQuestions.filter((item) => isCoreObjectiveQuestion(item))
+      : allQuestions;
+    const items = scoped.filter((item) => {
       const saved = current.answers?.[item.id];
       const statusOk = !bankView.status
         || (bankView.status === "unanswered" && !saved)
         || (bankView.status === "wrong" && current.wrong?.[item.id])
-        || (bankView.status === "correct" && saved?.correct);
+        || (bankView.status === "correct" && saved?.correct)
+        || (bankView.status === "starred" && isStarred(item.id));
       const haystack = `${item.id} ${item.source} ${item.sourceGroup} ${item.stem} ${(item.tags || []).join(" ")}`.toLowerCase();
       return (!bankView.query || haystack.includes(bankView.query))
         && (!bankView.chapter || item.chapter === bankView.chapter)
@@ -375,7 +563,7 @@ function pageBank() {
         && statusOk;
     });
     const visible = bankView.all ? items.length : Math.min(bankView.visible, items.length);
-    document.querySelector("#bank-summary").textContent = `当前显示 ${visible} / 共 ${items.length} 题`;
+    document.querySelector("#bank-summary").textContent = `当前显示 ${visible} / 共 ${items.length} 题（${bankView.scope === "core" ? "核心期末与小测" : "全部真题"}）`;
     document.querySelector("#bank-list").innerHTML = items.slice(0, visible).map((item) => renderQuestionCard(item)).join("")
       || `<div class="empty card">没有匹配题目</div>`;
     document.querySelector("#bank-actions").innerHTML = items.length > visible
@@ -384,6 +572,16 @@ function pageBank() {
     bindQuestionCards(document.querySelector("#bank-list"), update);
     bindLightbox(document.querySelector("#bank-list"));
   };
+
+  app.querySelectorAll("[data-bank-scope]").forEach((button) => {
+    button.addEventListener("click", () => {
+      bankView.scope = button.dataset.bankScope;
+      bankView.visible = 20;
+      bankView.all = false;
+      history.replaceState(null, "", `#/bank/${bankView.scope}`);
+      pageBank();
+    });
+  });
 
   ["#bank-search", "#bank-chapter", "#bank-source", "#bank-type", "#bank-status"].forEach((selector) => {
     document.querySelector(selector).addEventListener("input", () => {
@@ -549,7 +747,7 @@ function renderClosure() {
   </div>
   <div class="matrix-tools">
     <label class="switch"><input id="blind-toggle" type="checkbox" ${blind ? "checked" : ""}>盲测模式（循环点击：闭 / 不闭 / 清空）</label>
-    ${blind ? `<span class="muted">已填 ${pickedCount}/48</span><button class="button primary" data-check-closure>核对答案</button><button class="button ghost" data-reset-blind>重填</button>` : ""}
+    ${blind ? `<span class="muted">已填 ${pickedCount}/48</span><button class="button primary" data-check-closure ${checked ? "disabled" : ""}>${checked ? "已核对" : "核对答案"}</button><button class="button ghost" data-reset-blind>重填</button>` : ""}
   </div>
   <div class="table-wrap"><table class="classify-table closure-table"><thead><tr><th>运算</th><th>Regular</th><th>CFL</th><th>Recursive</th><th>RE</th></tr></thead><tbody>${matrixRows}</tbody></table></div>`;
 
@@ -567,7 +765,9 @@ function renderClosure() {
   });
   document.querySelector("#blind-toggle").addEventListener("change", (event) => {
     classifyView.closure.blind = event.target.checked;
+    classifyView.closure.blindAnswers = {};
     classifyView.closure.checked = false;
+    classifyView.closure.revealed = {};
     renderClosure();
   });
   document.querySelector("#closure-practice").querySelectorAll("[data-closure-cell]").forEach((button) => {
@@ -581,7 +781,14 @@ function renderClosure() {
     });
   });
   document.querySelector("[data-check-closure]")?.addEventListener("click", () => {
-    classifyView.closure.checked = true;
+    if (!classifyView.closure.checked) {
+      for (const [key, selected] of Object.entries(classifyView.closure.blindAnswers)) {
+        const [operation, category] = key.split("||");
+        const cell = DATA.classify.closureMatrix?.[operation]?.[category];
+        if (cell) recordClosureResult(operation, category, selected === cell.closed);
+      }
+      classifyView.closure.checked = true;
+    }
     renderClosure();
   });
   document.querySelector("[data-reset-blind]")?.addEventListener("click", () => {
@@ -593,11 +800,19 @@ function renderClosure() {
 }
 
 function pageClassify() {
-  app.innerHTML = `<section class="hero compact-hero"><div><h1>语言分类与封闭性</h1><p>高频语言五档速判与 12×4 封闭性盲测。</p></div></section>
-    <div class="segmented"><button class="${classifyView.section === "languages" ? "active" : ""}" data-classify-section="languages">语言速判（${DATA.classify.languages.length}题）</button><button class="${classifyView.section === "closure" ? "active" : ""}" data-classify-section="closure">封闭性速测（12×4）</button></div>
+  const isClosure = classifyView.section === "closure";
+  app.innerHTML = `<section class="hero compact-hero">
+      <div>
+        <div class="hero-kicker"><span class="tier-pill ${isClosure ? "tier-pill-secondary" : "tier-pill-primary"}">${isClosure ? "第二梯队 · 专项加练" : "第一梯队 · 必刷核心"}</span></div>
+        <h1>${isClosure ? "封闭性 3/5/4 性质矩阵专项加练" : "语言分类必考辨析"}</h1>
+        <p>${isClosure ? "12×4 运算封闭性抽题速测与盲测核对，强化基础 5 运算 3/5/4 规律。" : "高频语言五档速判（Regular / CFL / Recursive / RE / non-RE）与反例陷阱。"}</p>
+      </div>
+    </section>
+    <div class="segmented"><button type="button" class="${!isClosure ? "active" : ""}" data-classify-section="languages">第一梯队 · 语言速判（${DATA.classify.languages.length} 题）</button><button type="button" class="${isClosure ? "active" : ""}" data-classify-section="closure">第二梯队 · 封闭性矩阵（12×4）</button></div>
     <div id="classify-content"></div>`;
   app.querySelectorAll("[data-classify-section]").forEach((button) => button.addEventListener("click", () => {
     classifyView.section = button.dataset.classifySection;
+    history.replaceState(null, "", `#/classify/${classifyView.section}`);
     pageClassify();
   }));
   const content = document.querySelector("#classify-content");
@@ -668,7 +883,7 @@ function pageCards() {
       || assessment === cardView.assessment;
     return kindOk && assessmentOk;
   });
-  app.innerHTML = `<div class="cards-page"><section class="hero compact-hero"><div><h1>证明与归约自测卡</h1><p>默认遮住答案，纸笔手写后再展开对照英文采分点与归约五要素。</p></div></section>
+  app.innerHTML = `<div class="cards-page"><section class="hero compact-hero"><div><div class="hero-kicker"><span class="tier-pill tier-pill-primary">第一梯队 · 必刷核心</span></div><h1>英文高分证明卡</h1><p>默认遮住答案，纸笔手写后再展开对照英文采分点与归约五要素。</p></div></section>
     <details class="notice"><summary>勘误与闭卷提醒</summary>${DATA.cards.errata.map((item) => `<p>${rich(item)}</p>`).join("")}</details>
     <div class="toolbar"><select id="card-kind" aria-label="卡片类型"><option value="all">全部 18 张</option><option value="theorem">原书必考定理 8</option><option value="mechanism">模拟机制 2</option><option value="reduction">高频归约 8</option></select><select id="card-assessment" aria-label="自评状态"><option value="all">全部自评</option><option value="unrated">未评</option><option value="mastered">已掌握</option><option value="fuzzy">模糊</option><option value="retry">需再练</option></select></div>
     <div class="cards-column">${filtered.map((card) => {
@@ -838,6 +1053,7 @@ function submitExam() {
   });
   examState.submitted = true;
   examState.summary = computeExamSummary(examState.items, examState.answers);
+  recordExamResult(examState.summary.score, examState.summary.total);
   examState.reviewMode = "all";
   renderExamResult();
   updateBadge();
@@ -909,7 +1125,7 @@ function renderExamPage() {
     renderExamResult();
     return;
   }
-  app.innerHTML = `<section class="exam-header"><div><span class="muted">20 题分层抽题 · 30 分钟</span><h1>限时模考</h1></div><div class="exam-status"><strong id="exam-timer">30:00</strong><span id="exam-count">已作答 0/20</span><button class="button ghost" data-redraw-exam>重新抽题</button><button class="button primary" data-submit-exam>立即交卷</button></div></section>
+  app.innerHTML = `<section class="exam-header"><div><div class="hero-kicker"><span class="tier-pill tier-pill-secondary">第二梯队 · 限时模考</span></div><span class="muted">20 题分层抽题 · 30 分钟</span><h1>限时仿真模考</h1></div><div class="exam-status"><strong id="exam-timer">30:00</strong><span id="exam-count">已作答 0/20</span><button class="button ghost" data-redraw-exam>重新抽题</button><button class="button primary" data-submit-exam>立即交卷</button></div></section>
     <div class="exam-layout"><div id="exam-question"></div><aside class="question-nav card"><b>题号导航</b><div class="number-grid"></div><div class="legend"><span class="current-dot">当前题</span><span class="answered-dot">已答</span><span>未答</span></div></aside></div>`;
   renderExamWorkspace();
   document.querySelector("[data-submit-exam]").addEventListener("click", () => {
@@ -1041,6 +1257,7 @@ function renderWrong() {
     <div id="wrong-content"></div>`;
   app.querySelectorAll("[data-wrong-section]").forEach((button) => button.addEventListener("click", () => {
     wrongView.section = button.dataset.wrongSection;
+    history.replaceState(null, "", `#/wrong/${wrongView.section}`);
     renderWrong();
   }));
   document.querySelector("[data-export]").addEventListener("click", () => {
@@ -1085,9 +1302,22 @@ function renderWrong() {
 
 function route() {
   stopExamTimer({ pause: true });
-  const path = location.hash.replace(/^#\//, "") || "bank";
-  document.querySelectorAll(".nav a").forEach((link) => link.classList.toggle("active", link.getAttribute("href") === `#/${path}`));
-  ({ bank: pageBank, classify: pageClassify, cards: pageCards, exam: pageExam, wrong: renderWrong }[path] || pageBank)();
+  const resolved = resolveRoute(location.hash);
+  if (resolved.page === "bank") {
+    if (bankView.scope !== resolved.sub) {
+      bankView.scope = resolved.sub;
+      bankView.sourceGroup = "";
+      bankView.visible = 20;
+      bankView.all = false;
+    }
+  } else if (resolved.page === "classify") {
+    classifyView.section = resolved.sub;
+  } else if (resolved.page === "wrong") {
+    wrongView.section = resolved.sub;
+  }
+  const activeKey = resolved.page;
+  document.querySelectorAll(".nav a").forEach((link) => link.classList.toggle("active", link.getAttribute("href") === `#/${activeKey}`));
+  ({ home: pageHome, bank: pageBank, classify: pageClassify, cards: pageCards, exam: pageExam, wrong: renderWrong }[activeKey] || pageHome)();
   updateBadge();
   renderMath(app);
   app.focus({ preventScroll: true });

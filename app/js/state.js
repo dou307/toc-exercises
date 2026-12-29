@@ -9,6 +9,7 @@ export const DEFAULT_STATE = {
   stars: {},
   classifyStars: {},
   cardStars: {},
+  examStats: { attempts: 0, bestScore: 0, lastScore: null, lastTotal: 20, lastAt: null },
   prefs: { autoStarWrong: true },
 };
 
@@ -16,6 +17,16 @@ const MAP_KEYS = ["answers", "wrong", "classifyAnswers", "classifyWrong", "asses
 
 function normalizeMap(value) {
   return value && typeof value === "object" && !Array.isArray(value) ? value : {};
+}
+
+function normalizeExamStats(value) {
+  const input = normalizeMap(value);
+  const attempts = Math.max(0, Number(input.attempts) || 0);
+  const bestScore = Math.max(0, Number(input.bestScore) || 0);
+  const lastScore = input.lastScore === null || input.lastScore === undefined ? null : Math.max(0, Number(input.lastScore) || 0);
+  const lastTotal = Math.max(1, Number(input.lastTotal) || 20);
+  const lastAt = input.lastAt ? Number(input.lastAt) || null : null;
+  return { attempts, bestScore, lastScore, lastTotal, lastAt };
 }
 
 function normalizeState(value) {
@@ -26,6 +37,7 @@ function normalizeState(value) {
       key,
       normalizeMap(input[key]),
     ])),
+    examStats: normalizeExamStats(input.examStats),
     prefs: {
       ...normalizeMap(input.prefs),
       autoStarWrong: input.prefs?.autoStarWrong !== false,
@@ -207,6 +219,21 @@ export function recordClosureResult(operation, category, correct) {
       at: Date.now(),
       operation,
       category,
+    };
+  });
+}
+
+export function recordExamResult(score, total = 20) {
+  const safeScore = Math.max(0, Number(score) || 0);
+  const safeTotal = Math.max(1, Number(total) || 20);
+  return update((state) => {
+    const prev = normalizeExamStats(state.examStats);
+    state.examStats = {
+      attempts: prev.attempts + 1,
+      bestScore: Math.max(prev.bestScore, safeScore),
+      lastScore: safeScore,
+      lastTotal: safeTotal,
+      lastAt: Date.now(),
     };
   });
 }

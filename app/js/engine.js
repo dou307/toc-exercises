@@ -1,5 +1,137 @@
 const CHAPTERS = ["Ch1", "Ch2", "Ch3", "Ch4", "Ch5"];
 const DEFAULT_EXAM_QUOTA = { Ch1: 1, Ch2: 6, Ch3: 5, Ch4: 3, Ch5: 5 };
+const CLOSURE_CATEGORIES = ["Regular", "CFL", "Recursive", "RE"];
+const EARLY_EXAM_PREFIX = /^exam(?:1\d|20)-/i;
+const ROUTE_DEFAULTS = {
+  home: { allowed: [], defaultSub: null },
+  bank: { allowed: ["core", "all"], defaultSub: "core" },
+  classify: { allowed: ["languages", "closure"], defaultSub: "languages" },
+  cards: { allowed: [], defaultSub: null },
+  exam: { allowed: [], defaultSub: null },
+  wrong: { allowed: ["objective", "classify", "cards", "favorites"], defaultSub: "objective" },
+};
+
+export function resolveRoute(hash) {
+  const segments = String(hash ?? "")
+    .replace(/^#\/?/, "")
+    .replace(/\/+$/, "")
+    .split("/")
+    .filter(Boolean);
+  if (segments.length === 0) return { page: "home", sub: null };
+  if (segments.length > 2) return { page: "home", sub: null };
+  const [page, sub = null] = segments;
+  const spec = ROUTE_DEFAULTS[page];
+  if (!spec) return { page: "home", sub: null };
+  if (sub === null) return { page, sub: spec.defaultSub };
+  if (spec.allowed.includes(sub)) return { page, sub };
+  return { page: "home", sub: null };
+}
+
+export function isCoreObjectiveQuestion(item) {
+  const id = String(item?.id ?? "").trim();
+  if (!id) return false;
+  return !EARLY_EXAM_PREFIX.test(id);
+}
+
+export function computeTierProgress(data, currentState = {}) {
+  const objectiveList = Array.isArray(data?.objective?.questions) ? data.objective.questions : [];
+  const languageList = Array.isArray(data?.classify?.languages) ? data.classify.languages : [];
+  const cardList = Array.isArray(data?.cards?.cards) ? data.cards.cards : [];
+  const closureMatrix = data?.classify?.closureMatrix && typeof data.classify.closureMatrix === "object"
+    ? data.classify.closureMatrix
+    : {};
+
+  const answers = currentState?.answers || {};
+  const classifyAnswers = currentState?.classifyAnswers || {};
+  const assessments = currentState?.assessments || {};
+  const closureStats = currentState?.closureStats || {};
+  const examStats = currentState?.examStats || {};
+
+  const objMastered = objectiveList.filter((q) => answers[q.id]?.correct === true).length;
+  const objAnswered = objectiveList.filter((q) => Object.hasOwn(answers, q.id)).length;
+  const coreList = objectiveList.filter((q) => isCoreObjectiveQuestion(q));
+  const coreMastered = coreList.filter((q) => answers[q.id]?.correct === true).length;
+
+  const clsMastered = languageList.filter((lang) => classifyAnswers[lang.id]?.correct === true).length;
+  const clsAnswered = languageList.filter((lang) => Object.hasOwn(classifyAnswers, lang.id)).length;
+
+  const cardMastered = cardList.filter((card) => assessments[card.id] === "mastered").length;
+  const cardWeak = cardList.filter((card) => assessments[card.id] === "fuzzy" || assessments[card.id] === "retry").length;
+
+  const tier1Total = objectiveList.length + languageList.length + cardList.length;
+  const tier1Mastered = objMastered + clsMastered + cardMastered;
+
+  const validClosureKeys = Object.keys(closureMatrix).flatMap((op) => CLOSURE_CATEGORIES.map((cat) => `${op}||${cat}`));
+  const closureTotal = validClosureKeys.length;
+  let closureMastered = 0;
+  let closurePracticed = 0;
+  let closureCorrectHits = 0;
+  let closureTotalHits = 0;
+  for (const key of validClosureKeys) {
+    const entry = closureStats[key];
+    if (!entry || !(entry.total > 0)) continue;
+    closurePracticed += 1;
+    if (entry.lastCorrect === true) closureMastered += 1;
+    closureCorrectHits += Number(entry.correct) || 0;
+    closureTotalHits += Number(entry.total) || 0;
+  }
+  const closurePct = closureTotal ? Math.round((closureMastered / closureTotal) * 100) : 0;
+
+  const examTarget = 20;
+  const attempts = Math.max(0, Number(examStats.attempts) || 0);
+  const bestScore = Math.min(examTarget, Math.max(0, Number(examStats.bestScore) || 0));
+  const lastScore = examStats.lastScore === null || examStats.lastScore === undefined ? null : Number(examStats.lastScore);
+  const lastTotal = Math.max(1, Number(examStats.lastTotal) || examTarget);
+  const examPct = Math.round((bestScore / examTarget) * 100);
+
+  return {
+    objective: {
+      total: objectiveList.length,
+      mastered: objMastered,
+      answered: objAnswered,
+      pct: objectiveList.length ? Math.round((objMastered / objectiveList.length) * 100) : 0,
+      coreTotal: coreList.length,
+      coreMastered,
+      corePct: coreList.length ? Math.round((coreMastered / coreList.length) * 100) : 0,
+    },
+    classify: {
+      total: languageList.length,
+      mastered: clsMastered,
+      answered: clsAnswered,
+      pct: languageList.length ? Math.round((clsMastered / languageList.length) * 100) : 0,
+    },
+    cards: {
+      total: cardList.length,
+      mastered: cardMastered,
+      weak: cardWeak,
+      pct: cardList.length ? Math.round((cardMastered / cardList.length) * 100) : 0,
+    },
+    tier1: {
+      mastered: tier1Mastered,
+      total: tier1Total,
+      pct: tier1Total ? Math.round((tier1Mastered / tier1Total) * 100) : 0,
+    },
+    closure: {
+      total: closureTotal,
+      mastered: closureMastered,
+      practiced: closurePracticed,
+      pct: closurePct,
+      accuracyPct: closureTotalHits ? Math.round((closureCorrectHits / closureTotalHits) * 100) : null,
+      totalHits: closureTotalHits,
+    },
+    exam: {
+      target: examTarget,
+      attempts,
+      bestScore,
+      lastScore,
+      lastTotal,
+      pct: examPct,
+    },
+    tier2: {
+      pct: Math.round((closurePct + examPct) / 2),
+    },
+  };
+}
 
 export function normalizeAnswer(item, value) {
   if (item.type === "fill") return String(value ?? "").trim();
