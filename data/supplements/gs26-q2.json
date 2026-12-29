@@ -1,0 +1,146 @@
+{
+  "sourceId": "gs26-q2",
+  "title": "26–27 顾实班 Quiz 2（Ch3–Ch5 共 10 题含证明与反例）",
+  "questions": [
+    {
+      "id": "gs26-q2-01",
+      "source": "26–27 顾实班 Quiz 2 #1",
+      "sourceGroup": "26-27 顾实 Q2",
+      "chapter": "Ch3",
+      "type": "tf",
+      "stem": "Let $L$ be a context-free language and $R$ a regular language over the same alphabet. Then $L \\setminus R$ is context-free.",
+      "options": [{"key": "T", "text": "True"}, {"key": "F", "text": "False"}],
+      "answer": "T",
+      "explanation": "写作 $L \\setminus R = L \\cap \\overline{R}$；正则语言对补封闭故 $\\overline{R}$ 正则，CFL 与正则语言之交必为 CFL（True）。",
+      "tags": ["Ch3", "CFL封闭性", "顾实Q2"]
+    },
+    {
+      "id": "gs26-q2-02",
+      "source": "26–27 顾实班 Quiz 2 #2",
+      "sourceGroup": "26-27 顾实 Q2",
+      "chapter": "Ch3",
+      "type": "tf",
+      "stem": "Let $L = \\{a^i b^j c^k \\mid i, j, k \\ge 0,\\; i = j \\text{ or } j = k\\}$. For a positive integer $p$, set $w = a^p b^p c^p$. For every split $w = uvxyz$ with $|vxy| \\le p$ and $|vy| \\ge 1$, there is an integer $m \\ge 0$ such that $uv^m x y^m z \\notin L$.",
+      "options": [{"key": "T", "text": "True"}, {"key": "F", "text": "False"}],
+      "answer": "F",
+      "explanation": "反例：取 $v = a$，$u = x = y = \\varepsilon$，$z = a^{p-1} b^p c^p$，满足 $|vxy| = |vy| = 1 \\le p$；对任意 $m \\ge 0$，泵后串为 $a^{p-1+m} b^p c^p$，始终保持 $j = k = p$ 故仍在 $L$ 中（且 $L = \\{a^i b^i c^k\\} \\cup \\{a^i b^j c^j\\}$ 本身就是 CFL，False）。",
+      "tags": ["Ch3", "强版CFL泵引理", "顾实Q2"]
+    },
+    {
+      "id": "gs26-q2-03",
+      "source": "26–27 顾实班 Quiz 2 #3",
+      "sourceGroup": "26-27 顾实 Q2",
+      "chapter": "Ch4",
+      "type": "tf",
+      "stem": "If a deterministic Turing machine runs forever on an input, it must visit the same complete configuration twice.",
+      "options": [{"key": "T", "text": "True"}, {"key": "F", "text": "False"}],
+      "answer": "F",
+      "explanation": "反例：构造一台 TM 停留在状态 $q$ 且无论读到什么符号每步都向右移动一格。状态与带内容不变，但读写头位置每步递增，永不停机却从不重复同一个完整格局（False）。",
+      "tags": ["Ch4", "图灵机格局", "顾实Q2"]
+    },
+    {
+      "id": "gs26-q2-04",
+      "source": "26–27 顾实班 Quiz 2 #4",
+      "sourceGroup": "26-27 顾实 Q2",
+      "chapter": "Ch4",
+      "type": "tf",
+      "stem": "A deterministic simulator that explores a nondeterministic TM's computation tree level by level will find a halting branch whenever one exists, even if other branches run forever.",
+      "options": [{"key": "T", "text": "True"}, {"key": "F", "text": "False"}],
+      "answer": "T",
+      "explanation": "转移关系 $\\Delta$ 有限，每个格局只有有限个后继，故计算树每层节点数有限。若存在深度为 $d$ 的停机分支，逐层 BFS 模拟器只需检查深度 $\\le d$ 的有限个节点必可找到，无限分支在每层仅占一个节点不会阻塞搜索（True）。",
+      "tags": ["Ch4", "NTM模拟", "BFS", "顾实Q2"]
+    },
+    {
+      "id": "gs26-q2-05",
+      "source": "26–27 顾实班 Quiz 2 #5",
+      "sourceGroup": "26-27 顾实 Q2",
+      "chapter": "Ch5",
+      "type": "tf",
+      "stem": "Let $G_1$ and $G_2$ be unrestricted grammars over the same terminal alphabet $\\Sigma$. If every $w \\in \\Sigma^*$ belongs to exactly one of $L(G_1)$ and $L(G_2)$, then $L(G_1)$ is recursive.",
+      "options": [{"key": "T", "text": "True"}, {"key": "F", "text": "False"}],
+      "answer": "T",
+      "explanation": "无限制文法均生成 R.E. 语言，条件等价于 $L(G_2) = \\overline{L(G_1)}$。对输入 $w$ 交替运行两台半判定机：第一台停机接受、第二台停机拒绝，恰有一台必停，故 $L(G_1)$ 递归（Thm 5.7.1，True）。",
+      "tags": ["Ch5", "无限制文法", "Thm5.7.1", "顾实Q2"]
+    },
+    {
+      "id": "gs26-q2-06",
+      "source": "26–27 顾实班 Quiz 2 #6",
+      "sourceGroup": "26-27 顾实 Q2",
+      "chapter": "Ch5",
+      "type": "single",
+      "stem": "Assume all encodings are valid and TMs are deterministic over binary inputs. Classify the set $L_6$ of encodings $\\langle M \\rangle$ such that $M$ halts on every binary input of length at most $10$.",
+      "options": [
+        {"key": "A", "text": "Recursive"},
+        {"key": "B", "text": "R.E. but not recursive"},
+        {"key": "C", "text": "Not R.E."}
+      ],
+      "answer": "B",
+      "explanation": "1）半判定：长度 $\\le 10$ 的二进制串仅有 $2^{11}-1 = 2047$ 个，轮转并行模拟 $M$ 在全部 $2047$ 个串上的运行，全部停机时接受，故 $L_6 \\in \\mathrm{RE}$。2）不可判定：归约 $H \\le_m L_6$，给定 $\\langle M, x \\rangle$ 构造 $N$ 忽略自身输入并运行 $M(x)$；$M(x)$ 停机则 $N$ 对一切输入停机（$\\in L_6$），不停机则对任何输入都不停（$\\notin L_6$）。",
+      "tags": ["Ch5", "语言分类", "归约", "顾实Q2"]
+    },
+    {
+      "id": "gs26-q2-07",
+      "source": "26–27 顾实班 Quiz 2 #7",
+      "sourceGroup": "26-27 顾实 Q2",
+      "chapter": "Ch5",
+      "type": "single",
+      "stem": "Assume a deterministic TM over binary inputs starts with its head on the blank just before the input, and all encodings are valid. Classify the set $L_7$ of encodings $\\langle M \\rangle$ such that $M$ halts within $10$ steps on every binary input, regardless of its length.",
+      "options": [
+        {"key": "A", "text": "Recursive"},
+        {"key": "B", "text": "R.E. but not recursive"},
+        {"key": "C", "text": "Not R.E."}
+      ],
+      "answer": "A",
+      "explanation": "高频经典题！从输入前空白格出发，$10$ 步之内读写头绝对无法触及第 $11$ 个输入符号，故任何长度 $>10$ 的输入与其长度 $10$ 的前缀在前 $10$ 步行为完全相同。判定器只需逐一测试全部 $2^{11}-1 = 2047$ 个长度 $\\le 10$ 的二进制串各模拟至多 $10$ 步，全按时停机即接受，否则拒绝（必停机判定，Recursive）。",
+      "tags": ["Ch5", "语言分类", "有限步截断", "顾实Q2"]
+    },
+    {
+      "id": "gs26-q2-08",
+      "source": "26–27 顾实班 Quiz 2 #8",
+      "sourceGroup": "26-27 顾实 Q2",
+      "chapter": "Ch5",
+      "type": "single",
+      "stem": "Assume all encodings are valid and TMs are deterministic over binary inputs. Classify the set $L_8$ of encodings $\\langle M \\rangle$ for which there are two distinct binary strings of the same length such that $M$ halts on exactly one of them.",
+      "options": [
+        {"key": "A", "text": "Recursive"},
+        {"key": "B", "text": "R.E. but not recursive"},
+        {"key": "C", "text": "Not R.E."}
+      ],
+      "answer": "C",
+      "explanation": "由 $\\overline{H} \\le_m L_8$ 证非 R.E.：给定 $\\langle M, x \\rangle$，构造 $N$ 在输入 `0` 上立即停机，在其他所有输入上运行 $M(x)$。若 $M(x)$ 永不停机，则 `0` 停、`1` 不停，存在同长见证对（$\\langle N \\rangle \\in L_8$）；若 $M(x)$ 停机，则 $N$ 对所有输入都停，无见证对（$\\langle N \\rangle \\notin L_8$）。因 $\\overline{H} \\notin \\mathrm{RE}$，故 $L_8 \\notin \\mathrm{RE}$。",
+      "tags": ["Ch5", "语言分类", "非RE归约", "顾实Q2"]
+    },
+    {
+      "id": "gs26-q2-09",
+      "source": "26–27 顾实班 Quiz 2 #9",
+      "sourceGroup": "26-27 顾实 Q2",
+      "chapter": "Ch5",
+      "type": "single",
+      "stem": "Classify the set $L_9$ of pairs $\\langle G_1, G_2 \\rangle$ of context-free grammars whose languages share at least one string, that is, $L(G_1) \\cap L(G_2) \\ne \\emptyset$.",
+      "options": [
+        {"key": "A", "text": "Recursive"},
+        {"key": "B", "text": "R.E. but not recursive"},
+        {"key": "C", "text": "Not R.E."}
+      ],
+      "answer": "B",
+      "explanation": "1）半判定：对 $t = 0, 1, 2, \\dots$ 列出 $G_1, G_2$ 至多 $t$ 步推导出的全部终结串有限集，两集合出现公共串即停机接受，故 $L_9 \\in \\mathrm{RE}$。2）不可判定：其补集为两 CFG 交空判定问题（教材 Sec 5.6 不可判定），若 $L_9$ 可判定则翻转结果即可判定交空，矛盾。",
+      "tags": ["Ch5", "语言分类", "CFG交空", "顾实Q2"]
+    },
+    {
+      "id": "gs26-q2-10",
+      "source": "26–27 顾实班 Quiz 2 #10",
+      "sourceGroup": "26-27 顾实 Q2",
+      "chapter": "Ch5",
+      "type": "single",
+      "stem": "Assume all encodings are valid and $L(M) = \\{w \\in \\{0,1\\}^* \\mid M \\text{ halts on } w\\}$. Classify the language $L_{10} = \\{\\langle M \\rangle \\mid L(M) \\text{ is recursive}\\}$.",
+      "options": [
+        {"key": "A", "text": "Recursive"},
+        {"key": "B", "text": "R.E. but not recursive"},
+        {"key": "C", "text": "Not R.E."}
+      ],
+      "answer": "C",
+      "explanation": "由 $\\overline{H} \\le_m L_{10}$ 证非 R.E.：给定 $\\langle M, x \\rangle$，构造 $N(y)$ 先模拟 $M(x)$，若停机再对 $y$ 运行 $H$ 的半判定器。若 $M(x)$ 不停机，则 $L(N) = \\emptyset$ 递归（$\\langle N \\rangle \\in L_{10}$）；若 $M(x)$ 停机，则 $L(N) = H$ 不可判定（$\\langle N \\rangle \\notin L_{10}$）。因 $\\overline{H} \\notin \\mathrm{RE}$，故 $L_{10} \\notin \\mathrm{RE}$。",
+      "tags": ["Ch5", "语言分类", "非RE归约", "顾实Q2"]
+    }
+  ]
+}

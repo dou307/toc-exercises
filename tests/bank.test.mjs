@@ -7,10 +7,16 @@ const classify = JSON.parse(await readFile(new URL("../data/classify-bank.json",
 const cards = JSON.parse(await readFile(new URL("../data/proof-cards.json", import.meta.url), "utf8"));
 
 test("题库稳定 ID 与分布", () => {
-  assert.equal(objective.questions.length, 107);
-  assert.equal(new Set(objective.questions.map((item) => item.id)).size, 107);
+  assert.equal(objective.questions.length, 138);
+  assert.equal(new Set(objective.questions.map((item) => item.id)).size, 138);
   assert.ok(objective.questions.some((item) => item.id === "zq26-q2-20" && item.pdfPage === 50));
-  assert.deepEqual(objective.questions.filter((item) => item.figure).length, 16);
+  assert.ok(objective.questions.some((item) => item.id === "zq26-q3-01" && item.figure === "assets/figs/zq26-q3-01.png"));
+  assert.ok(objective.questions.some((item) => item.id === "zq26-q3-16" && item.figure === "assets/figs/zq26-q3-16.png"));
+  assert.ok(objective.questions.some((item) => item.id === "zq26-q3-22a" && item.answer === "abS"));
+  assert.ok(objective.questions.some((item) => item.id === "zq26-q3-22b" && item.answer === "aT"));
+  assert.ok(objective.questions.some((item) => item.id === "gs26-q2-07" && item.answer === "A"));
+  assert.equal(objective.questions.some((item) => item.id === "zq26-q3-19" || item.id === "zq26-q3-20"), false);
+  assert.deepEqual(objective.questions.filter((item) => item.figure).length, 18);
   for (const item of objective.questions) {
     assert.doesNotMatch(item.stem, /[\u4e00-\u9fff]/, `${item.id} stem contains CJK`);
     for (const option of item.options) {

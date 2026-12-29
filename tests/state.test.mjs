@@ -74,9 +74,12 @@ test("多选顺序无关", () => {
   assert.equal(isAnswerCorrect(makeItem("multi", ["A", "C"]), ["A"]), false);
 });
 
-test("填空空白容错", () => {
+test("填空空白容错与右线性文法文本填空", () => {
   assert.equal(isAnswerCorrect(makeItem("fill", "3"), " 3 "), true);
   assert.equal(isAnswerCorrect(makeItem("fill", "3"), "4"), false);
+  assert.equal(isAnswerCorrect(makeItem("fill", "abS"), " abS "), true);
+  assert.equal(isAnswerCorrect(makeItem("fill", "aT"), "aT"), true);
+  assert.equal(isAnswerCorrect(makeItem("fill", "abS"), "aSb"), false);
 });
 
 test("模考计分", () => {
@@ -211,12 +214,12 @@ test("旧版 JSON 备份导入后平稳补齐收藏字段与自动收藏偏好",
   assert.deepEqual(current.answers["q-old"], { answer: "A", correct: true });
 });
 
-test("核心真题判定精确区分 21–26 期末与本季小测（83 题）及 17–20 早期卷（24 题）", async () => {
+test("核心真题判定精确区分 21–26 期末与本季小测（114 题）及 17–20 早期卷（24 题）", async () => {
   const { readFile } = await import("node:fs/promises");
   const objective = JSON.parse(await readFile(new URL("../data/objective-bank.json", import.meta.url), "utf8"));
   const core = objective.questions.filter((item) => isCoreObjectiveQuestion(item));
   const early = objective.questions.filter((item) => !isCoreObjectiveQuestion(item));
-  assert.equal(core.length, 83);
+  assert.equal(core.length, 114);
   assert.equal(early.length, 24);
   assert.ok(early.every((item) => /^exam(?:17|19|20)-/.test(item.id)));
   assert.equal(isCoreObjectiveQuestion({ id: "zq26-l16-01" }), true);
@@ -246,9 +249,9 @@ test("双梯队实时进度汇总准确计算第一、二梯队掌握率与各�
   const data = { objective, classify, cards };
 
   const empty = computeTierProgress(data, getState());
-  assert.equal(empty.objective.total, 107);
-  assert.equal(empty.objective.coreTotal, 83);
-  assert.equal(empty.tier1.total, 165);
+  assert.equal(empty.objective.total, 138);
+  assert.equal(empty.objective.coreTotal, 114);
+  assert.equal(empty.tier1.total, 196);
   assert.equal(empty.tier1.mastered, 0);
   assert.equal(empty.closure.total, 48);
   assert.equal(empty.closure.accuracyPct, null);
@@ -276,7 +279,7 @@ test("双梯队实时进度汇总准确计算第一、二梯队掌握率与各�
   assert.equal(progress.cards.mastered, 1);
   assert.equal(progress.cards.weak, 1);
   assert.equal(progress.tier1.mastered, 4);
-  assert.equal(progress.tier1.pct, Math.round((4 / 165) * 100));
+  assert.equal(progress.tier1.pct, Math.round((4 / 196) * 100));
   assert.equal(progress.closure.mastered, 1);
   assert.equal(progress.closure.practiced, 2);
   assert.equal(progress.closure.accuracyPct, 50);

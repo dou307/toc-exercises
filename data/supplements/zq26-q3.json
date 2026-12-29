@@ -1,0 +1,300 @@
+{
+  "sourceId": "zq26-q3",
+  "title": "26–27 郑乾班 Quiz 3 全书闭卷模拟（Ch1–Ch5 范围内 20 题 / 21 项，已剥离 Q19–Q20 P/NP 超纲拓展）",
+  "questions": [
+    {
+      "id": "zq26-q3-01",
+      "source": "26–27 郑乾班 Quiz 3 #1",
+      "sourceGroup": "26-27 郑乾 Q3",
+      "chapter": "Ch3",
+      "type": "single",
+      "stem": "Which CFG generates exactly the language accepted by this PDA?",
+      "options": [
+        {"key": "A", "text": "$S \\to aSbSb \\mid \\varepsilon$"},
+        {"key": "B", "text": "$S \\to aSbbS \\mid \\varepsilon$"},
+        {"key": "C", "text": "$S \\to aSbS \\mid \\varepsilon$"},
+        {"key": "D", "text": "$S \\to aSbSbS \\mid \\varepsilon$"}
+      ],
+      "answer": "D",
+      "figure": "assets/figs/zq26-q3-01.png",
+      "explanation": "从 $q$ 经 $r$ 回到 $q$ 读入一个 $a$ 会压入两个 $X$，每读一个 $b$ 弹出一个 $X$，最终弹出栈底 $Z$ 进入终态 $f$ 接受，故所有前缀满足 $\\#_b \\le 2\\#_a$ 且全串满足 $\\#_b = 2\\#_a$。$S \\to aSbSbS \\mid \\varepsilon$（D）精确等价；A 无法生成含已配平前缀的串如 `abbabb`；B 要求两个 $b$ 紧邻，漏掉 `ababbb`；C 为 $1:1$ 比例。",
+      "tags": ["Ch3", "PDA", "CFG", "配图", "郑乾Q3"]
+    },
+    {
+      "id": "zq26-q3-02",
+      "source": "26–27 郑乾班 Quiz 3 #2",
+      "sourceGroup": "26-27 郑乾 Q3",
+      "chapter": "Ch3",
+      "type": "single",
+      "stem": "Let $A$ and $B$ be context-free languages and $R$ a regular language over $\\Sigma$. Write $\\overline{X} = \\Sigma^* - X$. Which of the following languages must be context-free?",
+      "options": [
+        {"key": "A", "text": "$A \\cap B$"},
+        {"key": "B", "text": "$\\overline{A \\cup B}$"},
+        {"key": "C", "text": "$\\overline{\\overline{A} \\cup R}$"},
+        {"key": "D", "text": "$R \\cap \\overline{A}$"}
+      ],
+      "answer": "C",
+      "explanation": "由德摩根律化简 C 得 $\\overline{\\overline{A} \\cup R} = A \\cap \\overline{R}$。正则语言对补封闭故 $\\overline{R}$ 正则，CFL 与正则语言之交必为 CFL，因此 C 一定成立。A 反例为 $\\{a^i b^i c^j\\} \\cap \\{a^i b^j c^j\\} = \\{a^n b^n c^n\\}$；B 取 $B=\\emptyset$、D 取 $R=\\Sigma^*$ 均退化为 $\\overline{A}$，而 CFL 对补不封闭。",
+      "tags": ["Ch3", "CFL封闭性", "郑乾Q3"]
+    },
+    {
+      "id": "zq26-q3-03",
+      "source": "26–27 郑乾班 Quiz 3 #3",
+      "sourceGroup": "26-27 郑乾 Q3",
+      "chapter": "Ch5",
+      "type": "single",
+      "stem": "On every input $w$, a deterministic single-tape TM $M$ scans at most $|w| + 3$ distinct tape cells. Let $L = \\{w : M \\text{ halts on } w\\}$. Which must be true?",
+      "options": [
+        {"key": "A", "text": "$L$ is regular."},
+        {"key": "B", "text": "$L$ is decidable."},
+        {"key": "C", "text": "$M$ halts on every input."},
+        {"key": "D", "text": "If $M$ halts on $w$, it will halt within $|w| + 3$ steps."}
+      ],
+      "answer": "B",
+      "explanation": "给定输入 $w$，机器状态、读写头位置（至多 $|w|+3$ 格）与带内容构成的完整格局总数有限。边模拟边记录格局：停机则接受，重复同一格局必陷入死循环则拒绝，故 $L$ 必可判定（B）。A 错（仅用输入区及相邻空格即可识别非正则语言 $\\{0^n1^n\\}$）；C、D 错（有限格内仍可来回移动甚至死循环）。",
+      "tags": ["Ch5", "可判定性", "有限空间TM", "郑乾Q3"]
+    },
+    {
+      "id": "zq26-q3-04",
+      "source": "26–27 郑乾班 Quiz 3 #4",
+      "sourceGroup": "26-27 郑乾 Q3",
+      "chapter": "Ch5",
+      "type": "single",
+      "stem": "Let $H = \\{\\text{``}M\\text{''``}w\\text{''} : \\text{TM } M \\text{ halts on } w\\}$ over the TM encoding alphabet $\\Sigma$. For a semidecidable language $L \\subseteq \\Sigma^*$, if $L \\le_m (\\Sigma^* - H)$ via a total computable reduction, what must be true?",
+      "options": [
+        {"key": "A", "text": "$L$ must be decidable."},
+        {"key": "B", "text": "$L$ must be finite."},
+        {"key": "C", "text": "$L$ can be semidecidable but undecidable."},
+        {"key": "D", "text": "No such language $L$ exists."}
+      ],
+      "answer": "A",
+      "explanation": "由 $L \\le_m \\overline{H}$ 知 $x \\in L \\iff f(x) \\notin H$，取反得 $x \\notin L \\iff f(x) \\in H$，即 $\\overline{L} \\le_m H \\in \\mathrm{RE}$，故 $\\overline{L}$ 半判定。结合 $L$ 本身半判定，双半判定机交替运行必停，得 $L$ 可判定（A）。取 $L = \\Sigma^*$ 并将所有输入映至固定永不停机实例即证 $L$ 可无限，故 B 错。",
+      "tags": ["Ch5", "映射归约", "Thm5.7.1", "郑乾Q3"]
+    },
+    {
+      "id": "zq26-q3-05",
+      "source": "26–27 郑乾班 Quiz 3 #5",
+      "sourceGroup": "26-27 郑乾 Q3",
+      "chapter": "Ch2",
+      "type": "tf",
+      "stem": "$\\forall \\text{ regular } L,\\; \\exists p \\in \\mathbb{Z}^+,\\; \\forall w \\in L\\; (|w| \\ge p),\\; \\forall xyz = w\\; (|xy| \\le p,\\; y \\ne \\varepsilon),\\; \\forall i \\in \\mathbb{N},\\; xy^i z \\in L$.",
+      "options": [{"key": "T", "text": "True"}, {"key": "F", "text": "False"}],
+      "answer": "F",
+      "explanation": "正则泵引理仅保证**存在**一种合法划分 $\\exists xyz = w$，而不是对**任意**划分 $\\forall xyz = w$ 都满足泵性质（False）。",
+      "tags": ["Ch2", "正则泵引理", "量词顺序", "郑乾Q3"]
+    },
+    {
+      "id": "zq26-q3-06",
+      "source": "26–27 郑乾班 Quiz 3 #6",
+      "sourceGroup": "26-27 郑乾 Q3",
+      "chapter": "Ch2",
+      "type": "tf",
+      "stem": "$\\forall \\text{ regular } L,\\; \\exists p \\in \\mathbb{Z}^+,\\; \\forall w \\in L\\; (|w| \\ge p),\\; \\forall i \\in \\mathbb{N},\\; \\exists xyz = w\\; (|xy| \\le p,\\; y \\ne \\varepsilon),\\; xy^i z \\in L$.",
+      "options": [{"key": "T", "text": "True"}, {"key": "F", "text": "False"}],
+      "answer": "T",
+      "explanation": "高频逻辑陷阱！标准泵引理 $\\exists xyz\\;\\forall i$ 更强，必蕴含弱化版 $\\forall i\\;\\exists xyz$：对每个给定 $i \\in \\mathbb{N}$，直接取标准泵引理给出的同一个划分 $xyz$ 即可满足 $xy^iz \\in L$（True）。",
+      "tags": ["Ch2", "正则泵引理", "量词顺序", "郑乾Q3"]
+    },
+    {
+      "id": "zq26-q3-07",
+      "source": "26–27 郑乾班 Quiz 3 #7",
+      "sourceGroup": "26-27 郑乾 Q3",
+      "chapter": "Ch3",
+      "type": "tf",
+      "stem": "For the grammar $S \\to SS \\mid T,\\; T \\to aTb \\mid E,\\; E \\to ab$, the leftmost and rightmost derivations of $abab$ yield distinct parse trees.",
+      "options": [{"key": "T", "text": "True"}, {"key": "F", "text": "False"}],
+      "answer": "F",
+      "explanation": "`abab` 在该文法下只有唯一一棵派生树（根 $S$ 展开为左右两个 $S \\to T \\to E \\to ab$），最左推导与最右推导仅展开顺序不同，对应同一棵树（False）。",
+      "tags": ["Ch3", "派生树", "二义性", "郑乾Q3"]
+    },
+    {
+      "id": "zq26-q3-08",
+      "source": "26–27 郑乾班 Quiz 3 #8",
+      "sourceGroup": "26-27 郑乾 Q3",
+      "chapter": "Ch3",
+      "type": "tf",
+      "stem": "In the standard two-state CFG-to-PDA construction for $S \\to aSb \\mid b$, the transition for $S \\to aSb$ puts $a$ on top of the stack without reading any input.",
+      "options": [{"key": "T", "text": "True"}, {"key": "F", "text": "False"}],
+      "answer": "T",
+      "explanation": "标准两态 CFG→PDA 构造对产生式 $S \\to aSb$ 加入转移 $((q, \\varepsilon, S), (q, aSb))$：不读输入（$\\varepsilon$），弹出 $S$ 后依次压入 $b, S, a$，使最左符号 $a$ 位于栈顶（True）。",
+      "tags": ["Ch3", "CFG→PDA", "郑乾Q3"]
+    },
+    {
+      "id": "zq26-q3-09",
+      "source": "26–27 郑乾班 Quiz 3 #9",
+      "sourceGroup": "26-27 郑乾 Q3",
+      "chapter": "Ch3",
+      "type": "tf",
+      "stem": "There is a context-free grammar for the language $\\{a^{n^2} \\mid n \\ge 0\\}$, where $n$ is an integer.",
+      "options": [{"key": "T", "text": "True"}, {"key": "F", "text": "False"}],
+      "answer": "F",
+      "explanation": "设强版 CFL 泵长为 $p$，取 $w = a^{p^2} = uvxyz$（$|vxy| \\le p,\\; |vy| \\ge 1$），取 $i=2$ 得 $p^2 < |uv^2xy^2z| \\le p^2 + p < (p+1)^2$，不再是完全平方数，矛盾（单字母表 CFL 必正则也可直接否定，False）。",
+      "tags": ["Ch3", "CFL泵引理", "郑乾Q3"]
+    },
+    {
+      "id": "zq26-q3-10",
+      "source": "26–27 郑乾班 Quiz 3 #10",
+      "sourceGroup": "26-27 郑乾 Q3",
+      "chapter": "Ch5",
+      "type": "tf",
+      "stem": "For deterministic TMs $M$, $\\{\\text{``}M\\text{''} \\mid M \\text{ never accepts } 0\\}$ is recursively enumerable.",
+      "options": [{"key": "T", "text": "True"}, {"key": "F", "text": "False"}],
+      "answer": "F",
+      "explanation": "已知 $\\{\\text{``}M\\text{''} \\mid M \\text{ accepts } 0\\}$ 半判定但不可判定；若其补集（永不接受 `0`）也半判定，由 Thm 5.7.1 将推出原语言可判定，矛盾（False）。",
+      "tags": ["Ch5", "非RE语言", "郑乾Q3"]
+    },
+    {
+      "id": "zq26-q3-11",
+      "source": "26–27 郑乾班 Quiz 3 #11",
+      "sourceGroup": "26-27 郑乾 Q3",
+      "chapter": "Ch5",
+      "type": "tf",
+      "stem": "$\\{\\text{``}M\\text{''} : L(M) \\text{ is uncountable}\\}$ is decidable.",
+      "options": [{"key": "T", "text": "True"}, {"key": "F", "text": "False"}],
+      "answer": "T",
+      "explanation": "任意 $L(M) \\subseteq \\Sigma^*$ 至多可数，没有任何 TM 满足条件，故该集合恒为空集 $\\emptyset$（平凡语言，必可判定，True）。",
+      "tags": ["Ch5", "平凡性质", "可数性", "郑乾Q3"]
+    },
+    {
+      "id": "zq26-q3-12",
+      "source": "26–27 郑乾班 Quiz 3 #12",
+      "sourceGroup": "26-27 郑乾 Q3",
+      "chapter": "Ch5",
+      "type": "tf",
+      "stem": "$\\{\\text{``}M\\text{''} : |L(M)| \\ge 3\\}$ is semidecidable, but not decidable.",
+      "options": [{"key": "T", "text": "True"}, {"key": "F", "text": "False"}],
+      "answer": "T",
+      "explanation": "用 Dovetailing 交错模拟所有串，凑齐 $3$ 个不同接受串即停机，故半判定；性质仅依赖 $L(M)$ 且非平凡（$\\emptyset$ 不满足、$\\Sigma^*$ 满足），由 Rice 定理不可判定（True）。",
+      "tags": ["Ch5", "Dovetailing", "Rice定理", "郑乾Q3"]
+    },
+    {
+      "id": "zq26-q3-13",
+      "source": "26–27 郑乾班 Quiz 3 #13",
+      "sourceGroup": "26-27 郑乾 Q3",
+      "chapter": "Ch5",
+      "type": "tf",
+      "stem": "$\\{\\text{``}M\\text{''} : L(M) \\text{ is context-free}\\}$ is undecidable.",
+      "options": [{"key": "T", "text": "True"}, {"key": "F", "text": "False"}],
+      "answer": "T",
+      "explanation": "性质仅依赖语义语言 $L(M)$ 且非平凡（$\\emptyset$ 是 CFL，$\\{a^n b^n c^n : n \\ge 0\\}$ 是 R.E. 但非 CFL），由 Rice 定理不可判定（True）。",
+      "tags": ["Ch5", "Rice定理", "不可判定性", "郑乾Q3"]
+    },
+    {
+      "id": "zq26-q3-14",
+      "source": "26–27 郑乾班 Quiz 3 #14",
+      "sourceGroup": "26-27 郑乾 Q3",
+      "chapter": "Ch5",
+      "type": "tf",
+      "stem": "By Rice's theorem, $\\{\\text{``}M\\text{''} : L(M) \\text{ is semidecidable}\\}$ is undecidable.",
+      "options": [{"key": "T", "text": "True"}, {"key": "F", "text": "False"}],
+      "answer": "F",
+      "explanation": "所有合法 TM 接受的语言 $L(M)$ 全是 semidecidable，这是平凡全集性质！只需检验输入是否为合法 TM 编码即可判定，不适用 Rice 定理（False）。",
+      "tags": ["Ch5", "Rice定理", "平凡性质", "郑乾Q3"]
+    },
+    {
+      "id": "zq26-q3-15",
+      "source": "26–27 郑乾班 Quiz 3 #15",
+      "sourceGroup": "26-27 郑乾 Q3",
+      "chapter": "Ch5",
+      "type": "tf",
+      "stem": "$\\{\\text{``}M\\text{''} : M \\text{ is a TM that computes } f(n) = n^2 \\text{ for all } n \\in \\mathbb{N}\\}$ is decidable.",
+      "options": [{"key": "T", "text": "True"}, {"key": "F", "text": "False"}],
+      "answer": "F",
+      "explanation": "从停机问题归约：给定 $\\langle P, w \\rangle$，构造 $M$ 读入 $n$ 后先模拟 $P(w)$，停机后才输出 $n^2$ 并停机。$P(w)$ 停机当且仅当 $M$ 计算 $f(n)=n^2$，故不可判定（False）。",
+      "tags": ["Ch5", "归约", "不可判定性", "郑乾Q3"]
+    },
+    {
+      "id": "zq26-q3-16",
+      "source": "26–27 郑乾班 Quiz 3 #16",
+      "sourceGroup": "26-27 郑乾 Q3",
+      "chapter": "Ch2",
+      "type": "multi",
+      "stem": "Which of the following languages are equal to $L(M)$ for the automaton shown below?",
+      "options": [
+        {"key": "A", "text": "$(0 \\cup 10)^* 11$"},
+        {"key": "B", "text": "$(0 \\cup 1)^* 11$"},
+        {"key": "C", "text": "$0^* (10)^* 11$"},
+        {"key": "D", "text": "$(0^* 10)^* 0^* 11$"}
+      ],
+      "answer": ["A", "D"],
+      "figure": "assets/figs/zq26-q3-16.png",
+      "explanation": "从初态 $s$ 回到 $s$ 的基本回路为 `0` 或 `10`，最后读 `11` 抵达无出边的终态 $f$。A：$(0 \\cup 10)^*11$ 精确对应；D：$(0^*10)^*0^*11$ 与 $(0\\cup 10)^*11$ 等价。B 多收 `111`；C 漏收 `10011`（读完 `10` 后不能再走 `0` 自环）。",
+      "tags": ["Ch2", "NFA", "正则表达式", "配图", "郑乾Q3"]
+    },
+    {
+      "id": "zq26-q3-17",
+      "source": "26–27 郑乾班 Quiz 3 #17",
+      "sourceGroup": "26-27 郑乾 Q3",
+      "chapter": "Ch1",
+      "type": "multi",
+      "stem": "For languages $A$ and $B$ over the same alphabet, which identities always hold?",
+      "options": [
+        {"key": "A", "text": "$(A \\cup B)^* = A^* B^*$"},
+        {"key": "B", "text": "$(AB)^* A = A(BA)^*$"},
+        {"key": "C", "text": "$(A \\cap B)^* = A^* \\cap B^*$"},
+        {"key": "D", "text": "$(A \\cup B)^* = (A^* B^*)^*$"}
+      ],
+      "answer": ["B", "D"],
+      "explanation": "B 对：两边均展开为 $A \\cup ABA \\cup ABABA \\cup \\cdots$；D 对：$A \\cup B \\subseteq A^*B^* \\subseteq (A\\cup B)^*$，两边取星号即得恒等。A 反例 $A=\\{a\\}, B=\\{b\\}$（左含 `ba`、右为 $a^*b^*$ 不含）；C 反例 $A=\\{a\\}, B=\\{aa\\}$（左为 $\\{\\varepsilon\\}$、右含 `aa`）。",
+      "tags": ["Ch1", "语言运算", "Kleene星号", "郑乾Q3"]
+    },
+    {
+      "id": "zq26-q3-18",
+      "source": "26–27 郑乾班 Quiz 3 #18",
+      "sourceGroup": "26-27 郑乾 Q3",
+      "chapter": "Ch2",
+      "type": "multi",
+      "stem": "For a binary string $w$, let $N_x(w)$ count occurrences of $x$. Let $L_1 = \\{w \\mid N_{01}(w) > N_{10}(w)\\}$ and $L_2 = \\{w \\mid N_0(w) > N_1(w)\\}$. Choose A or B for $L_1$, and C or D for $L_2$.",
+      "options": [
+        {"key": "A", "text": "$L_1$ is regular."},
+        {"key": "B", "text": "$L_1$ is not regular."},
+        {"key": "C", "text": "$L_2$ is regular."},
+        {"key": "D", "text": "$L_2$ is not regular."}
+      ],
+      "answer": ["A", "D"],
+      "explanation": "`01` 与 `10` 必然交替出现，故 $N_{01}(w) > N_{10}(w)$ 当且仅当 $w$ 首字符为 `0` 且末字符为 `1`，即 $L_1 = 0(0\\cup 1)^*1$，正则（A 对）。对 $L_2$，任意 $i < j$ 的前缀 $0^i, 0^j$ 后接 $1^i$ 给出不同归属（$0^i1^i \\notin L_2$ 而 $0^j1^i \\in L_2$），故 $L_2$ 非正则（D 对）。",
+      "tags": ["Ch2", "正则语言判定", "郑乾Q3"]
+    },
+    {
+      "id": "zq26-q3-21",
+      "source": "26–27 郑乾班 Quiz 3 #21",
+      "sourceGroup": "26-27 郑乾 Q3",
+      "chapter": "Ch4",
+      "type": "multi",
+      "stem": "A $1$-tape NTM $M$ has at most two choices per step. Its shortest accepting branch on $w$ takes $t$ steps ($t \\ge |w| \\ge 1$). A $3$-tape DTM $D$ tries binary choice strings shortest first, restarting $M$ on $w$ each time (one bit per step). A $1$-tape DTM $S$ simulates $D$. Which statements are true?",
+      "options": [
+        {"key": "A", "text": "If $M$ also has an infinite branch, $D$ may never accept $w$."},
+        {"key": "B", "text": "$D$ can accept $w$ in $O(t \\cdot 2^t)$ steps."},
+        {"key": "C", "text": "Since $D$ may try exponentially many choice strings, it must use exponentially many tape cells."},
+        {"key": "D", "text": "$S$ can accept $w$ in $O(t^2 \\cdot 2^t)$ steps."}
+      ],
+      "answer": ["B", "D"],
+      "explanation": "A 错：$D$ 按长度递增（BFS）逐层尝试，必在有限步内找到长度 $t$ 的最短接受分支，不受无限分支阻塞。B 对：长度 $\\le t$ 的选择串至多 $2^{t+1}-1 = O(2^t)$ 个，每次复制 $w$ 并模拟至多 $t$ 步耗 $O(t)$，总计 $O(t \\cdot 2^t)$ 步。C 错：带 1 存 $w$、带 2 每次擦除复用、带 3 仅存当前选择串，均只需 $O(t)$ 格空间。D 对：单带 $S$ 模拟三带 $D$ 每步扫 $O(t)$ 格，总时间为 $O(t) \\cdot O(t \\cdot 2^t) = O(t^2 \\cdot 2^t)$。",
+      "tags": ["Ch4", "NTM模拟", "复杂度分析", "郑乾Q3"]
+    },
+    {
+      "id": "zq26-q3-22a",
+      "source": "26–27 郑乾班 Quiz 3 #22(a)",
+      "sourceGroup": "26-27 郑乾 Q3",
+      "chapter": "Ch2",
+      "type": "fill",
+      "stem": "Complete the right-linear grammar for all strings over $\\{a, b\\}$ without the substring $aab$: (a) $S \\to bS \\mid \\underline{\\quad} \\mid T$, (b) $T \\to \\underline{\\quad} \\mid \\varepsilon$. Enter the missing production right-hand side for **(a)** (no spaces, e.g. `bS`).",
+      "options": [],
+      "answer": "abS",
+      "explanation": "不含子串 `aab` 等价于每个 `b` 之前至多紧挨一个 `a`：每次生成 `b` 时只能单独出 `b`（`bS`）或连同前一个 `a` 出 `ab`（`abS`），故 (a) 填 `abS`。串尾无 `b` 的任意个 `a` 转入 $T$ 处理。",
+      "tags": ["Ch2", "右线性文法", "正则语言", "郑乾Q3"]
+    },
+    {
+      "id": "zq26-q3-22b",
+      "source": "26–27 郑乾班 Quiz 3 #22(b)",
+      "sourceGroup": "26-27 郑乾 Q3",
+      "chapter": "Ch2",
+      "type": "fill",
+      "stem": "Complete the right-linear grammar for all strings over $\\{a, b\\}$ without the substring $aab$: (a) $S \\to bS \\mid abS \\mid T$, (b) $T \\to \\underline{\\quad} \\mid \\varepsilon$. Enter the missing production right-hand side for **(b)** (no spaces, e.g. `bS`).",
+      "options": [],
+      "answer": "aT",
+      "explanation": "进入非终结符 $T$ 后不再出现 `b`，因此可以安全生成任意多个 `a`（$0$ 个及以上），故 (b) 填 `aT`（完整规则 $T \\to aT \\mid \\varepsilon$）。",
+      "tags": ["Ch2", "右线性文法", "正则语言", "郑乾Q3"]
+    }
+  ]
+}

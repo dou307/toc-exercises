@@ -34,14 +34,17 @@ def walk_strings(value):
 
 def validate_objective(payload: dict) -> None:
     questions = payload.get("questions")
-    assert isinstance(questions, list) and len(questions) >= 107, f"objective 题数不足: {len(questions) if isinstance(questions, list) else None}"
+    assert isinstance(questions, list) and len(questions) >= 138, f"objective 题数不足: {len(questions) if isinstance(questions, list) else None}"
     ids = [q["id"] for q in questions]
     assert len(ids) == len(set(ids)), "objective 存在重复 ID"
 
     required = (
         [f"gs26-q1-{i:02d}" for i in range(1, 11)]
+        + [f"gs26-q2-{i:02d}" for i in range(1, 11)]
         + [f"zq26-q1-{i:02d}" for i in range(1, 21)]
         + [f"zq26-q2-{i:02d}" for i in range(1, 21)]
+        + [f"zq26-q3-{i:02d}" for i in range(1, 19)]
+        + ["zq26-q3-21", "zq26-q3-22a", "zq26-q3-22b"]
         + [f"exam17-tf-{c}" for c in "abcdefghijkl"]
         + [f"exam19-tf-{c}" for c in "abcdefghijkl"]
         + [f"exam23-tf-{c}" for c in "abcdefgh"]
@@ -58,8 +61,8 @@ def validate_objective(payload: dict) -> None:
     q20 = next(q for q in questions if q["id"] == "zq26-q2-20")
     assert q20.get("pdfPage") == 50 and "n^5" in q20["explanation"], "zq26-q2-20 (p.50) 校验失败"
 
-    # 严禁混入图灵班超纲 6 题（p.49 WSAT、p.58-59 1b/1c/1g/1h/1i/1j）
-    forbidden_ids = {"exam25t-tf-b", "exam25t-tf-c", "exam25t-tf-g", "exam25t-tf-h", "exam25t-tf-i", "exam25t-tf-j"}
+    # 严禁混入图灵班超纲 6 题（p.49 WSAT、p.58-59 1b/1c/1g/1h/1i/1j）及郑乾 Q3 P/NP 超纲拓展（Q19–Q20）
+    forbidden_ids = {"exam25t-tf-b", "exam25t-tf-c", "exam25t-tf-g", "exam25t-tf-h", "exam25t-tf-i", "exam25t-tf-j", "zq26-q3-19", "zq26-q3-20"}
     assert not (forbidden_ids & set(ids)), f"混入禁止的超纲题 ID: {forbidden_ids & set(ids)}"
     forbidden_pat = re.compile(r"\bWSAT\b|\bBPP\b|\{OR,\s*NOT\}|error rate at most|probabilistic Turing machine|m2\^n|f,\s*g\s*\\in\s*P", re.I)
     leaking = [q["id"] for q in questions if forbidden_pat.search(" ".join(walk_strings(q)))]

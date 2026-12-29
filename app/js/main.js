@@ -200,8 +200,9 @@ function renderQuestionCard(item, { wrongMode = false } = {}) {
   const selected = answerValues(item, saved);
   const isWrong = Boolean(current.wrong?.[item.id]);
   const starred = isStarred(item.id);
+  const isNumericFill = item.type === "fill" && /^\d+$/.test(String(item.answer ?? ""));
   const choices = item.type === "fill"
-    ? `<input class="answer-input" name="answer" inputmode="numeric" placeholder="填写答案" value="${escapeHtml(selected[0] || "")}">`
+    ? `<input class="answer-input" name="answer" inputmode="${isNumericFill ? "numeric" : "text"}" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${isNumericFill ? "填写数字" : "填写答案"}" value="${escapeHtml(selected[0] || "")}">`
     : `<div class="options">${(item.options || []).map((option) => {
       const checked = selected.includes(option.key) ? "checked" : "";
       const inputType = item.type === "multi" ? "checkbox" : "radio";
@@ -343,6 +344,7 @@ function bindLightbox(root = app) {
 function pageHome() {
   const current = state();
   const progress = computeTierProgress(DATA, current);
+  const figureCount = DATA.objective.questions.filter((item) => Boolean(item.figure)).length;
   const examStatLine = progress.exam.attempts > 0
     ? `最高 ${progress.exam.bestScore}/${progress.exam.target} · 已考 ${progress.exam.attempts} 次（最近 ${progress.exam.lastScore}/${progress.exam.lastTotal}）`
     : `待开考 · ${progress.exam.target} 题 / 30 分钟`;
@@ -381,7 +383,7 @@ function pageHome() {
               <h3>客观真题核心</h3>
               <span class="tier-card-count">${progress.objective.total} 题</span>
             </div>
-            <p class="tier-card-desc">覆盖 21–26 历年期末与本季小测核心 ${progress.objective.coreTotal} 题（含 16 题原图），另含 17–20 早期卷 ${progress.objective.total - progress.objective.coreTotal} 题。</p>
+            <p class="tier-card-desc">覆盖 21–26 历年期末与本季小测核心 ${progress.objective.coreTotal} 题（含 ${figureCount} 题原图），另含 17–20 早期卷 ${progress.objective.total - progress.objective.coreTotal} 题。</p>
           </div>
           <div>
             <div class="tier-card-stat">
@@ -514,7 +516,7 @@ function pageBank() {
       <div>
         <div class="hero-kicker"><span class="tier-pill tier-pill-primary">第一梯队 · 必刷核心</span></div>
         <h1>客观真题库</h1>
-        <p>支持一键切换 21–26 核心期末/本季小测与全库 107 题，提交即判分并自动收藏错题。</p>
+        <p>支持一键切换 21–26 核心期末/本季小测与全库 ${allQuestions.length} 题，提交即判分并自动收藏错题。</p>
       </div>
       <div class="stats-inline"><span><b>${coreCount}</b> 核心</span><span><b>${allQuestions.length}</b> 全部</span></div>
     </section>
@@ -951,8 +953,9 @@ function examAnswerCount() {
 
 function renderExamQuestion(item) {
   const selected = answerValues(item, { answer: examState.answers[item.id] });
+  const isNumericFill = item.type === "fill" && /^\d+$/.test(String(item.answer ?? ""));
   const choices = item.type === "fill"
-    ? `<input class="answer-input" name="answer" inputmode="numeric" placeholder="填写答案" value="${escapeHtml(selected[0] || "")}">`
+    ? `<input class="answer-input" name="answer" inputmode="${isNumericFill ? "numeric" : "text"}" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${isNumericFill ? "填写数字" : "填写答案"}" value="${escapeHtml(selected[0] || "")}">`
     : `<div class="options">${(item.options || []).map((option) => `<label class="option ${selected.includes(option.key) ? "selected" : ""}">
       <input type="${item.type === "multi" ? "checkbox" : "radio"}" name="exam-${escapeHtml(item.id)}" value="${escapeHtml(option.key)}" ${selected.includes(option.key) ? "checked" : ""}>
       <span><b>${escapeHtml(option.key)}.</b> ${rich(option.text)}</span>
