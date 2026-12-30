@@ -1,41 +1,45 @@
 :root {
   color-scheme: light;
-  --bg: #f4f6fb;
+  --bg: #f6f4fb;
   --surface: #ffffff;
-  --surface-2: #f0f3fa;
-  --surface-3: #e4e9f4;
-  --text: #172033;
-  --muted: #525e75;
-  --faint: #6c7890;
-  --border: rgba(24, 36, 59, .13);
-  --border-strong: rgba(24, 36, 59, .24);
-  --accent: #4f46e5;
-  --accent-strong: #3730a3;
-  --accent-soft: rgba(79, 70, 229, .11);
+  --surface-2: #f2eef9;
+  --surface-3: #e7e1f4;
+  --text: #1c172b;
+  --muted: #5b5272;
+  --faint: #756c8f;
+  --border: rgba(34, 24, 59, .13);
+  --border-strong: rgba(34, 24, 59, .24);
+  --accent: #7c3aed;
+  --accent-btn: #7c3aed;
+  --accent-hover: #6d28d9;
+  --accent-strong: #6d28d9;
+  --accent-soft: rgba(124, 58, 237, .11);
   --ok: #16803c;
   --ok-soft: rgba(22, 128, 60, .11);
   --bad: #b42318;
   --bad-soft: rgba(180, 35, 24, .10);
   --warn: #a15c00;
-  --shadow: 0 12px 28px rgba(28, 39, 67, .07);
+  --shadow: 0 12px 28px rgba(34, 24, 67, .07);
   --radius: 14px;
   --mono: "Cascadia Mono", "SFMono-Regular", Consolas, monospace;
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #0e1424;
-  --surface: #171e31;
-  --surface-2: #202941;
-  --surface-3: #2a3552;
-  --text: #eef3ff;
-  --muted: #b3bdd3;
-  --faint: #8491ac;
-  --border: rgba(238, 243, 255, .13);
-  --border-strong: rgba(238, 243, 255, .26);
-  --accent: #8b93ff;
-  --accent-strong: #b9bdff;
-  --accent-soft: rgba(139, 147, 255, .16);
+  --bg: #100f1e;
+  --surface: #18162b;
+  --surface-2: #221f3a;
+  --surface-3: #2d294a;
+  --text: #f1eeff;
+  --muted: #bab2d6;
+  --faint: #8c84ad;
+  --border: rgba(241, 238, 255, .13);
+  --border-strong: rgba(241, 238, 255, .26);
+  --accent: #a78bfa;
+  --accent-btn: #7c3aed;
+  --accent-hover: #6d28d9;
+  --accent-strong: #c4b5fd;
+  --accent-soft: rgba(167, 139, 250, .16);
   --ok: #58d68d;
   --ok-soft: rgba(88, 214, 141, .15);
   --bad: #ff8b82;
@@ -50,8 +54,8 @@ body {
   margin: 0;
   overflow-x: hidden;
   background:
-    radial-gradient(880px 420px at 7% -8%, rgba(99, 102, 241, .13), transparent 64%),
-    radial-gradient(740px 380px at 95% -12%, rgba(45, 212, 191, .08), transparent 61%),
+    radial-gradient(880px 420px at 7% -8%, rgba(124, 58, 237, .13), transparent 64%),
+    radial-gradient(740px 380px at 95% -12%, rgba(168, 85, 247, .08), transparent 61%),
     var(--bg);
   color: var(--text);
   font: 15px/1.65 system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -78,7 +82,7 @@ code, pre { font-family: var(--mono); }
   border-bottom: 1px solid var(--border);
 }
 .brand { display: inline-flex; align-items: center; gap: 8px; flex: 0 0 auto; font-weight: 760; letter-spacing: -.02em; }
-.brand-mark { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 9px; background: var(--accent); color: #fff; font-weight: 850; }
+.brand-mark { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 9px; background: var(--accent-btn); color: #fff; font-weight: 850; }
 .nav { display: flex; align-items: center; gap: 2px; min-width: 0; flex: 1; overflow-x: auto; scrollbar-width: none; }
 .nav::-webkit-scrollbar { display: none; }
 .nav a { flex: 0 0 auto; padding: 7px 9px; border-radius: 9px; color: var(--muted); font-size: 14px; white-space: nowrap; }
@@ -96,7 +100,8 @@ code, pre { font-family: var(--mono); }
 .icon-button { width: 36px; height: 36px; padding: 0; font-size: 18px; }
 .button:hover, .icon-button:hover { border-color: var(--accent); }
 .button:disabled { cursor: not-allowed; opacity: .45; }
-.button.primary { border-color: var(--accent); background: var(--accent); color: #fff; }
+.button.primary { border-color: var(--accent-btn); background: var(--accent-btn); color: #fff; }
+.button.primary:hover:not(:disabled) { border-color: var(--accent-hover); background: var(--accent-hover); }
 .button.ghost { background: transparent; }
 .button.danger, .danger { color: var(--bad); }
 .progress-badge { color: var(--muted); font-size: 12px; white-space: nowrap; }
@@ -125,7 +130,7 @@ code, pre { font-family: var(--mono); }
 .tier-head h2 { margin: 0; font-size: 20px; letter-spacing: -.02em; }
 .tier-sub { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
 .tier-pill { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; letter-spacing: .01em; white-space: nowrap; }
-.tier-pill-primary { background: var(--accent); color: #fff; }
+.tier-pill-primary { background: var(--accent-btn); color: #fff; }
 .tier-pill-secondary { background: var(--surface-3); color: var(--muted); border: 1px solid var(--border); }
 .tier-progress-meta { text-align: right; flex: 0 0 auto; }
 .tier-progress-meta strong { display: block; font-size: 15px; color: var(--text); }
@@ -134,7 +139,7 @@ code, pre { font-family: var(--mono); }
 .tier-progress-track { height: 8px; margin-bottom: 16px; }
 .mini-progress-track { height: 6px; margin: 8px 0 6px; }
 .tier-progress-fill, .mini-progress-fill { height: 100%; border-radius: 999px; transition: width .25s ease; }
-.tier-primary .tier-progress-fill, .tier-primary .mini-progress-fill { background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 70%, #6366f1)); }
+.tier-primary .tier-progress-fill, .tier-primary .mini-progress-fill { background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 70%, #a855f7)); }
 .tier-secondary .tier-progress-fill, .tier-secondary .mini-progress-fill { background: var(--muted); }
 .tier-grid { display: grid; gap: 14px; }
 .tier-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -281,7 +286,7 @@ summary { cursor: pointer; color: var(--accent-strong); font-weight: 650; }
 .question-nav { position: sticky; top: 76px; padding: 14px; }
 .number-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 10px; }
 .number-grid button { min-width: 0; padding: 7px 0; border: 1px solid var(--border); border-radius: 7px; background: var(--surface); color: var(--muted); cursor: pointer; }
-.number-grid button.current { border-color: var(--accent); background: var(--accent); color: #fff; }
+.number-grid button.current { border-color: var(--accent-btn); background: var(--accent-btn); color: #fff; }
 .number-grid button.answered:not(.current) { background: var(--accent-soft); color: var(--accent-strong); }
 .legend { display: grid; gap: 4px; margin-top: 13px; color: var(--muted); font-size: 12px; }
 .current-dot::before, .answered-dot::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 5px; border-radius: 50%; background: var(--accent); }
