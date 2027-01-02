@@ -1,10 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  buildRouteHash,
   computeExamSummary,
   computeTierProgress,
   isAnswerCorrect,
   isCoreObjectiveQuestion,
+  parseRouteQuery,
   pickExamQuestions,
   resolveRoute,
   scoreExam,
@@ -308,4 +310,16 @@ test("路由解析正确复位默认子视图并回退未知路径到首页", ()
   assert.deepEqual(resolveRoute("#/cards/extra"), { page: "home", sub: null });
   assert.deepEqual(resolveRoute("#/bank/core/extra"), { page: "home", sub: null });
   assert.deepEqual(resolveRoute("#/does-not-exist"), { page: "home", sub: null });
+
+  // 深链查询参数兼容
+  assert.deepEqual(resolveRoute("#/bank/core?chapter=Ch2"), { page: "bank", sub: "core" });
+  assert.deepEqual(resolveRoute("#/bank/all?chapter=Ch5&sourceGroup=26-27%20%E9%A1%BE%E5%AE%9E%20Q2"), { page: "bank", sub: "all" });
+  assert.deepEqual(resolveRoute("#/cards?kind=theorem"), { page: "cards", sub: null });
+  assert.deepEqual(resolveRoute("#/classify/languages?category=Regular"), { page: "classify", sub: "languages" });
+  assert.deepEqual(parseRouteQuery("#/bank/core?chapter=Ch2&type=tf"), { chapter: "Ch2", type: "tf" });
+  assert.deepEqual(parseRouteQuery("#/cards?kind=reduction"), { kind: "reduction" });
+  assert.deepEqual(parseRouteQuery("#/bank/core"), {});
+  assert.equal(buildRouteHash("bank", "core", { chapter: "Ch2", status: "" }), "#/bank/core?chapter=Ch2");
+  assert.equal(buildRouteHash("cards", null, { kind: "theorem", assessment: "all" }), "#/cards?kind=theorem");
+  assert.equal(buildRouteHash("cards", null, { kind: "all", assessment: "all" }), "#/cards");
 });

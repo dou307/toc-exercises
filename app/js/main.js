@@ -28,10 +28,12 @@ import {
   toggleStar,
 } from "./state.js";
 import {
+  buildRouteHash,
   computeExamSummary,
   computeTierProgress,
   isAnswerCorrect,
   isCoreObjectiveQuestion,
+  parseRouteQuery,
   pickExamQuestions,
   resolveRoute,
 } from "./engine.js";
@@ -575,12 +577,22 @@ function pageBank() {
     bindLightbox(document.querySelector("#bank-list"));
   };
 
+  const syncBankHash = () => {
+    history.replaceState(null, "", buildRouteHash("bank", bankView.scope, {
+      chapter: bankView.chapter,
+      sourceGroup: bankView.sourceGroup,
+      type: bankView.type,
+      status: bankView.status,
+      q: bankView.query,
+    }));
+  };
+
   app.querySelectorAll("[data-bank-scope]").forEach((button) => {
     button.addEventListener("click", () => {
       bankView.scope = button.dataset.bankScope;
       bankView.visible = 20;
       bankView.all = false;
-      history.replaceState(null, "", `#/bank/${bankView.scope}`);
+      syncBankHash();
       pageBank();
     });
   });
@@ -590,6 +602,7 @@ function pageBank() {
       bankView.visible = 20;
       bankView.all = false;
       update();
+      syncBankHash();
     });
   });
 
@@ -903,12 +916,20 @@ function pageCards() {
 
   document.querySelector("#card-kind").value = cardView.kind;
   document.querySelector("#card-assessment").value = cardView.assessment;
+  const syncCardHash = () => {
+    history.replaceState(null, "", buildRouteHash("cards", null, {
+      kind: cardView.kind,
+      assessment: cardView.assessment,
+    }));
+  };
   document.querySelector("#card-kind").addEventListener("change", (event) => {
     cardView.kind = event.target.value;
+    syncCardHash();
     pageCards();
   });
   document.querySelector("#card-assessment").addEventListener("change", (event) => {
     cardView.assessment = event.target.value;
+    syncCardHash();
     pageCards();
   });
   app.querySelectorAll("[data-assess]").forEach((button) => button.addEventListener("click", () => {
@@ -1306,15 +1327,31 @@ function renderWrong() {
 function route() {
   stopExamTimer({ pause: true });
   const resolved = resolveRoute(location.hash);
+  const params = parseRouteQuery(location.hash);
   if (resolved.page === "bank") {
-    if (bankView.scope !== resolved.sub) {
-      bankView.scope = resolved.sub;
-      bankView.sourceGroup = "";
-      bankView.visible = 20;
-      bankView.all = false;
-    }
+    bankView.scope = resolved.sub;
+    bankView.chapter = CHAPTERS.includes(params.chapter) ? params.chapter : "";
+    bankView.sourceGroup = params.sourceGroup || "";
+    bankView.type = Object.prototype.hasOwnProperty.call(TYPE_LABELS, params.type) ? params.type : "";
+    bankView.status = ["unanswered", "wrong", "correct", "starred"].includes(params.status) ? params.status : "";
+    bankView.query = String(params.q || "").trim().toLowerCase();
+    bankView.visible = 20;
+    bankView.all = false;
   } else if (resolved.page === "classify") {
     classifyView.section = resolved.sub;
+    if (resolved.sub === "languages") {
+      if (CLASSIFY_CATEGORIES.includes(params.category)) {
+        classifyView.languageMode = "table";
+        classifyView.tableCategory = params.category;
+      } else {
+        classifyView.languageMode = params.mode === "table" ? "table" : "practice";
+        classifyView.tableCategory = "";
+      }
+      classifyView.languageFilter = ["all", "unanswered", "wrong"].includes(params.filter) ? params.filter : "all";
+    }
+  } else if (resolved.page === "cards") {
+    cardView.kind = ["all", "theorem", "mechanism", "reduction"].includes(params.kind) ? params.kind : "all";
+    cardView.assessment = ["all", "unrated", "mastered", "fuzzy", "retry"].includes(params.assessment) ? params.assessment : "all";
   } else if (resolved.page === "wrong") {
     wrongView.section = resolved.sub;
   }

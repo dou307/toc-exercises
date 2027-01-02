@@ -12,7 +12,8 @@ const ROUTE_DEFAULTS = {
 };
 
 export function resolveRoute(hash) {
-  const segments = String(hash ?? "")
+  const [rawPath] = String(hash ?? "").split("?");
+  const segments = rawPath
     .replace(/^#\/?/, "")
     .replace(/\/+$/, "")
     .split("/")
@@ -25,6 +26,25 @@ export function resolveRoute(hash) {
   if (sub === null) return { page, sub: spec.defaultSub };
   if (spec.allowed.includes(sub)) return { page, sub };
   return { page: "home", sub: null };
+}
+
+export function parseRouteQuery(hash) {
+  const raw = String(hash ?? "");
+  const qIndex = raw.indexOf("?");
+  if (qIndex < 0) return {};
+  return Object.fromEntries(new URLSearchParams(raw.slice(qIndex + 1)).entries());
+}
+
+export function buildRouteHash(page, sub = null, params = {}) {
+  const base = sub ? `#/${page}/${sub}` : `#/${page}`;
+  const qs = new URLSearchParams();
+  for (const [k, v] of Object.entries(params || {})) {
+    if (v !== undefined && v !== null && v !== "" && v !== "all") {
+      qs.set(k, String(v));
+    }
+  }
+  const s = qs.toString();
+  return s ? `${base}?${s}` : base;
 }
 
 export function isCoreObjectiveQuestion(item) {
